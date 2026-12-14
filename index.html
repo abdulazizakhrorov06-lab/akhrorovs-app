@@ -1,0 +1,1403 @@
+<!doctype html>
+<html lang="uz">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Akhrorovs</title>
+<script src="https://telegram.org/js/telegram-web-app.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/chess.js/0.10.3/chess.min.js"></script>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Marcellus&family=Manrope:wght@400;600;700;800&family=Amiri+Quran&display=swap">
+<style>
+:root{
+  --bg:var(--tg-theme-secondary-bg-color,#F6F4F8); --surface:var(--tg-theme-bg-color,#FFFFFF); --ink:var(--tg-theme-text-color,#1F1A2E);
+  --muted:var(--tg-theme-hint-color,#6C6780); --line:color-mix(in srgb,var(--muted) 25%,transparent);
+  --accent:#C2335A; --accent-ink:#FFFFFF; --soft:color-mix(in srgb,#C2335A 12%,var(--surface)); --gold:#B0832A; --gold-soft:color-mix(in srgb,#D9AE5A 18%,var(--surface));
+  --kuyov:#2F67C8; --kuyov-soft:color-mix(in srgb,#2F67C8 14%,var(--surface)); --kelin:#D04B7C; --kelin-soft:color-mix(in srgb,#D04B7C 14%,var(--surface));
+  --ok:#2E9D6B; --warn:#C27A0E;
+  --display:"Marcellus",Georgia,serif; --body:"Manrope",system-ui,-apple-system,"Segoe UI",sans-serif;
+}
+/* ---- themes: mode (data-mode) + accent colour (data-accent), chosen per phone ---- */
+html[data-mode="light"]{--bg:#F6F4F8;--surface:#FFFFFF;--ink:#1F1A2E;--muted:#6C6780}
+html[data-mode="cream"]{--bg:#F7EFE4;--surface:#FFFBF5;--ink:#3A2A1E;--muted:#8A7563}
+html[data-mode="dark"]{--bg:#121216;--surface:#1E1E24;--ink:#F1EEF6;--muted:#9C97AA}
+html[data-mode="night"]{--bg:#0D1526;--surface:#16213A;--ink:#E9EEF8;--muted:#8E9BB5}
+html[data-mode="black"]{--bg:#000000;--surface:#111111;--ink:#F5F5F5;--muted:#8F8F8F}
+html[data-accent="sea"]{--accent:#1F78B4} html[data-accent="emerald"]{--accent:#138A5E}
+html[data-accent="gold"]{--accent:#B07A12} html[data-accent="lavender"]{--accent:#7A4FC9}
+html[data-accent="peach"]{--accent:#D9582B}
+html[data-accent]{--soft:color-mix(in srgb,var(--accent) 14%,var(--surface))}
+.swatches{display:grid;grid-template-columns:repeat(auto-fill,minmax(88px,1fr));gap:8px}
+.sw{background:var(--bg);color:var(--ink);border:2px solid var(--line);border-radius:14px;padding:10px 6px;cursor:pointer;display:grid;gap:4px;justify-items:center;font:inherit;font-size:13px;font-weight:700}
+.sw[aria-pressed="true"]{border-color:var(--accent);box-shadow:0 0 0 2px color-mix(in srgb,var(--accent) 30%,transparent)}
+.sw .pv{width:100%;height:26px;border-radius:8px;border:1px solid rgba(127,127,127,.25)}
+.dots{display:flex;flex-wrap:wrap;gap:10px}
+.dot-c{width:40px;height:40px;border-radius:99px;border:3px solid transparent;cursor:pointer;display:grid;place-items:center;color:#fff;font-weight:800}
+.dot-c[aria-pressed="true"]{border-color:var(--ink)}
+*{box-sizing:border-box}
+html,body{margin:0;background:var(--bg);color:var(--ink);font-family:var(--body);font-size:16px;line-height:1.5}
+[hidden]{display:none!important}
+.app{max-width:600px;margin:0 auto;padding:14px max(14px,env(safe-area-inset-right,0px)) calc(90px + env(safe-area-inset-bottom,0px)) max(14px,env(safe-area-inset-left,0px))}
+h1,h2,h3{font-family:var(--display);font-weight:400;margin:0;text-wrap:balance}
+h1{font-size:34px;line-height:1.1} h2{font-size:26px} h3{font-size:19px}
+p{margin:0}
+.muted{color:var(--muted)} .small{font-size:13px}
+.view{display:flex;flex-direction:column;gap:14px}
+.ksub{display:flex;flex-direction:column;gap:14px}
+.seg2{display:grid;grid-template-columns:1fr 1fr;gap:6px;background:var(--surface);border-radius:14px;padding:4px}
+.seg2 button{border:0;background:none;border-radius:10px;padding:10px 4px;font:inherit;font-weight:800;color:var(--muted);cursor:pointer}
+.seg2 button[aria-pressed="true"]{background:var(--accent);color:var(--accent-ink)}
+.seg2 button[data-k="quran"]{font-size:15px}
+:root{--q-green:#0F4A35;--q-green2:#17694B;--q-gold:#C9A24B;--q-gold2:#E6C76A;--q-cream:#FBF5E6;--q-ink:#1B1B1B}
+.qhero{position:relative;overflow:hidden;border-radius:22px;padding:22px 16px 16px;text-align:center;color:#FFF6DA;
+  background:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='56' height='56' viewBox='0 0 56 56'%3E%3Cg fill='none' stroke='%23E6C76A' stroke-opacity='.16' stroke-width='1'%3E%3Crect x='14' y='14' width='28' height='28'/%3E%3Crect x='14' y='14' width='28' height='28' transform='rotate(45 28 28)'/%3E%3Ccircle cx='28' cy='28' r='6'/%3E%3C/g%3E%3C/svg%3E") center/56px,radial-gradient(120% 90% at 50% 0%,#1E7A57 0%,#0F4A35 55%,#0A3626 100%);
+  border:1px solid rgba(230,199,106,.55);box-shadow:inset 0 0 0 4px rgba(10,54,38,.9),inset 0 0 0 5px rgba(230,199,106,.45)}
+.qhero .ar{font-family:"Amiri Quran","Amiri",serif;font-size:38px;line-height:1.7;color:var(--q-gold2);text-shadow:0 2px 12px rgba(0,0,0,.35)}
+.qhero .sub{font-family:var(--display);font-size:18px;letter-spacing:.5px}
+.qhero .hint{font-size:13px;opacity:.8;margin-top:4px}
+.qhero .orn{color:var(--q-gold2);opacity:.85;letter-spacing:6px;font-size:14px}
+.qscore{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:14px}
+.qscore>div{background:rgba(255,246,218,.1);border:1px solid rgba(230,199,106,.45);border-radius:14px;padding:8px 4px}
+.qscore .n{font-weight:800;font-size:12px;opacity:.85} .qscore b{font-size:18px;color:#FFF6DA}
+.qbox{background:var(--surface);border-radius:20px;padding:14px;display:grid;gap:12px;border:1px solid color-mix(in srgb,var(--q-gold) 40%,transparent)}
+.qbox.hot{border:2px solid var(--q-gold);box-shadow:0 0 0 4px color-mix(in srgb,var(--q-gold) 18%,transparent)}
+.qbox h3{margin:0;font-family:var(--display);color:var(--q-green2)} :root[data-mode="dark"] .qbox h3{color:var(--q-gold2)}
+.qribbon{justify-self:center;background:linear-gradient(90deg,#B8913A,#E6C76A,#B8913A);color:#3A2A00;font-weight:800;font-size:13px;border-radius:99px;padding:4px 14px;text-align:center}
+.mushaf{position:relative;background:var(--q-cream);color:var(--q-ink);border:2px solid var(--q-gold);border-radius:16px;padding:6px;box-shadow:0 2px 10px rgba(80,60,10,.12)}
+.mushaf .in{border:1px solid color-mix(in srgb,var(--q-gold) 70%,transparent);border-radius:11px;padding:6px 10px 12px}
+.mushaf .band{display:flex;align-items:center;justify-content:center;gap:10px;margin:2px 0 6px;padding:2px 10px;border-radius:99px;
+  background:linear-gradient(90deg,transparent,rgba(201,162,75,.22),transparent);color:#6B4F12;font-family:"Amiri Quran","Amiri",serif;font-size:20px;direction:rtl}
+.mushaf .band .o{color:var(--q-gold);font-size:16px}
+.mushaf .txt{direction:rtl;text-align:center;font-family:"Amiri Quran","Amiri",serif;font-size:28px;line-height:2.2;overflow-wrap:anywhere}
+.mushaf .end{color:#8C6A1F;font-size:22px;white-space:nowrap}
+.mhead{display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap}
+.mhead b{font-size:14px}
+.qplay{border:1px solid var(--q-gold);background:var(--q-cream);color:var(--q-green);border-radius:99px;padding:5px 12px;font-weight:800;font-size:13px;cursor:pointer}
+.qbtn{border:1px solid #0A3626;border-radius:14px;padding:13px 16px;font:inherit;font-weight:800;cursor:pointer;color:#FFF6DA;
+  background:linear-gradient(180deg,var(--q-green2),var(--q-green));box-shadow:inset 0 1px 0 rgba(230,199,106,.35)}
+.qbtn.gold{background:linear-gradient(180deg,#E6C76A,#C9A24B);color:#2E2200;border-color:#A8842F}
+.qbtn.line{background:var(--surface);color:var(--ink);border:1px solid color-mix(in srgb,var(--q-gold) 70%,transparent);box-shadow:none}
+.qbtn.block{width:100%}
+.qround{margin-top:12px;font-weight:800;color:var(--q-gold2);font-size:14px}
+.qbar{height:6px;border-radius:99px;background:rgba(255,246,218,.18);margin:6px 8px 2px;overflow:hidden} .qbar i{display:block;height:100%;background:linear-gradient(90deg,#C9A24B,#E6C76A)}
+.qopts{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.qopt{border:1px solid color-mix(in srgb,var(--q-gold) 70%,transparent);background:var(--surface);color:var(--ink);border-radius:12px;padding:11px 8px;font:inherit;font-weight:700;cursor:pointer;text-align:left}
+.qopt .l{display:inline-grid;place-items:center;width:22px;height:22px;border-radius:50%;background:var(--q-gold);color:#2E2200;font-size:12px;font-weight:800;margin-right:6px}
+.qopt.ok{background:#14964A;border-color:#0F7A3B;color:#fff} .qopt.bad{background:#E5484D;border-color:#C0363B;color:#fff}
+.qopt:disabled{cursor:default} .qopt:disabled:not(.ok):not(.bad){opacity:.55}
+.qask{text-align:center;font-weight:800;color:var(--q-green2)} :root[data-mode="dark"] .qask{color:var(--q-gold2)}
+.qplayer{position:fixed;left:12px;right:12px;bottom:calc(76px + env(safe-area-inset-bottom,0px));z-index:30;max-width:576px;margin:0 auto;display:grid;gap:6px;
+  background:linear-gradient(180deg,var(--q-green2),var(--q-green));color:#FFF6DA;border:1px solid var(--q-gold);border-radius:16px;padding:8px 10px;box-shadow:0 6px 20px rgba(0,0,0,.25)}
+#k-quran{padding-bottom:90px} .qrow{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.seg2 button[data-k="quran"][aria-pressed="true"]{background:linear-gradient(180deg,var(--q-green2),var(--q-green));color:var(--q-gold2)}
+.tj-h,.tj-s,.tj-l,.tj-u,.tj-d,.tj-b{color:#9A9A9A}
+.tj-n{color:#C08A00} .tj-p{color:#F06A00} .tj-o{color:#E3121B} .tj-m{color:#8E0000}
+.tj-g,.tj-a,.tj-f,.tj-c,.tj-i,.tj-w{color:#14964A}
+.tj-q{color:#1F6FD1}
+.legend{display:grid;gap:4px;font-size:13px} .legend i{display:inline-block;width:12px;height:12px;border-radius:3px;margin-right:6px;vertical-align:-1px}
+.chips{display:flex;flex-wrap:wrap;gap:6px}
+.chips button{border:1px solid var(--line);background:none;border-radius:99px;padding:5px 10px;font:inherit;font-size:13px;font-weight:700;color:var(--muted);cursor:pointer}
+.chips button[aria-pressed="true"]{background:var(--soft);border-color:var(--accent);color:var(--accent)}
+.card{background:var(--surface);border-radius:18px;padding:16px}
+.row{display:flex;gap:10px;flex-wrap:wrap;align-items:center}
+input,select,button{font:inherit;color:inherit}
+input,select,textarea{width:100%;min-width:0;background:var(--bg);border:1px solid var(--line);border-radius:12px;padding:12px 14px}
+input:focus-visible,textarea:focus-visible,button:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+label.f{display:grid;gap:4px;font-size:14px;color:var(--muted);flex:1 1 140px}
+.btn{border:0;border-radius:12px;padding:13px 18px;background:var(--accent);color:var(--accent-ink);font-weight:800;cursor:pointer}
+.btn.block{width:100%} .btn:disabled{opacity:.45}
+.x{background:none;border:0;color:var(--muted);cursor:pointer;padding:6px;font-size:13px;white-space:nowrap}
+.x.armed{color:var(--accent);font-weight:800}
+.empty{color:var(--muted);text-align:center;padding:16px 8px}
+.hero{border-radius:22px;padding:20px 16px;text-align:center;display:grid;gap:10px;background:linear-gradient(160deg,var(--soft),var(--gold-soft))}
+.couple{display:flex;justify-content:center;align-items:center;gap:8px;flex-wrap:wrap;font-weight:800;font-size:18px}
+.kuyovc{color:var(--kuyov)} .kelinc{color:var(--kelin)} .amp{font-family:var(--display);font-size:26px;color:var(--gold)}
+.countlabel{font-weight:700;color:var(--muted)}
+.count{display:flex;justify-content:center;gap:8px}
+.count div{background:var(--surface);border-radius:14px;padding:8px 4px;min-width:62px;display:grid}
+.count b{font-family:var(--display);font-weight:400;font-size:32px;line-height:1.1;color:var(--accent);font-variant-numeric:tabular-nums}
+.count span{font-size:12px;color:var(--muted)}
+.events{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.event{border-radius:18px;padding:14px;display:grid;gap:2px;background:var(--surface)}
+.event .ic{font-size:28px;line-height:1}
+.event .time{font-family:var(--display);font-size:28px;line-height:1.15}
+.event.osh{background:var(--gold-soft)} .event.vecher{background:var(--kuyov-soft)}
+.event.next{outline:2px solid var(--accent)}
+.tiles{display:grid;grid-template-columns:repeat(3,1fr);gap:10px}
+.tile{background:var(--surface);border:0;border-radius:16px;padding:12px 6px;display:grid;gap:2px;text-align:center;cursor:pointer}
+.tile .ic{font-size:22px} .tile b{font-size:17px;font-variant-numeric:tabular-nums} .tile span{font-size:12px;color:var(--muted)}
+.bk-tip{background:linear-gradient(135deg,var(--gold-soft),var(--soft));display:grid;gap:6px}
+.bk-tip q{font-family:var(--display);font-size:19px;line-height:1.35;quotes:"«" "»"}
+.bk-turn{display:grid;gap:12px;border:2px solid var(--line)}
+.bk-turn.mine{border-color:var(--accent)}
+.bk-topic{display:grid;gap:4px;padding:10px 0;border-top:1px solid var(--line)}
+.bk-topic b{font-size:15px} .bk-topic ul{margin:0;padding-left:18px;color:var(--muted);font-size:14px;display:grid;gap:3px}
+.bk-s{display:flex;gap:10px;align-items:center;padding:10px 0;border-bottom:1px solid var(--line)}
+.bk-s .n{width:28px;height:28px;flex:none;border-radius:99px;display:grid;place-items:center;font-weight:800;font-size:13px;background:var(--line)}
+.bk-s.done .n{background:var(--ok,#2E8B57);color:#fff} .bk-s.cur .n{background:var(--accent);color:#fff}
+.bk-s .grow{font-size:14px} .bk-s.done .grow{color:var(--muted)}
+.rec{display:grid;gap:10px;justify-items:center;text-align:center;background:var(--soft);border-radius:16px;padding:14px}
+.rec .tm{font-family:var(--display);font-size:30px;font-variant-numeric:tabular-nums}
+.rec .dot{display:inline-block;width:12px;height:12px;border-radius:99px;background:#E0245E;margin-right:8px;animation:blink 1s infinite}
+@keyframes blink{50%{opacity:.25}}
+.rec .row2{display:flex;gap:8px;width:100%} .rec .row2 .btn{flex:1}
+.play{border:0;background:var(--soft);color:var(--accent);border-radius:99px;padding:4px 10px;font-weight:800;cursor:pointer;font-size:13px;flex:none}
+.bar{height:10px;border-radius:99px;background:var(--line);overflow:hidden}
+.bar i{display:block;height:100%;background:var(--accent);border-radius:99px;transition:width .3s}
+.list{display:flex;flex-direction:column}
+.item{display:flex;gap:12px;align-items:center;padding:12px 0;border-bottom:1px solid var(--line)}
+.item:last-child{border-bottom:0}
+.grow{flex:1;min-width:0;overflow-wrap:anywhere}
+.item.done .t{text-decoration:line-through;color:var(--muted)}
+.check{width:28px;height:28px;flex:none;border-radius:9px;border:2px solid var(--line);background:transparent;cursor:pointer;color:#fff;font-weight:800}
+.done .check{background:var(--ok);border-color:var(--ok)}
+.chip{display:inline-block;font-size:12px;font-weight:700;padding:2px 10px;border-radius:99px;margin-top:4px}
+.chip.kuyov{background:var(--kuyov-soft);color:var(--kuyov)} .chip.kelin{background:var(--kelin-soft);color:var(--kelin)} .chip.ikkalamiz{background:var(--gold-soft);color:var(--gold)}
+.seg{display:flex;gap:6px}
+.seg button{flex:1 1 0;border:1px solid var(--line);background:var(--bg);border-radius:12px;padding:10px 4px;font-weight:700;cursor:pointer;font-size:14px}
+.seg button[aria-pressed="true"]{background:var(--accent);color:var(--accent-ink);border-color:var(--accent)}
+.status{border:0;border-radius:99px;padding:6px 12px;font-size:13px;font-weight:800;cursor:pointer;white-space:nowrap}
+.status.waiting{background:var(--gold-soft);color:var(--warn)} .status.yes{background:color-mix(in srgb,var(--ok) 16%,transparent);color:var(--ok)} .status.no{background:var(--line);color:var(--muted)}
+.addform{display:grid;gap:10px}
+details.card summary{cursor:pointer;font-weight:800;list-style:none}
+.center{min-height:70vh;display:grid;place-items:center;text-align:center;gap:14px}
+.roles{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+.role{border:2px solid var(--line);background:var(--surface);border-radius:20px;padding:18px 8px;cursor:pointer;display:grid;gap:4px;justify-items:center}
+.role .em{font-size:50px;line-height:1} .role b{font-size:20px;letter-spacing:.06em}
+.role.kuyov[aria-pressed="true"]{border-color:var(--kuyov);background:var(--kuyov-soft)}
+.role.kelin[aria-pressed="true"]{border-color:var(--kelin);background:var(--kelin-soft)}
+.role:disabled{opacity:.35}
+nav.tabs{position:fixed;left:0;right:0;bottom:0;background:var(--surface);border-top:1px solid var(--line);padding:6px 8px calc(6px + env(safe-area-inset-bottom,0px))}
+nav.tabs .wrap{max-width:600px;margin:0 auto;display:grid;grid-template-columns:repeat(5,1fr);gap:2px}
+nav.tabs button{border:0;background:none;display:flex;flex-direction:column;align-items:center;padding:6px 2px;border-radius:12px;color:var(--muted);font-size:12px;font-weight:700;cursor:pointer}
+nav.tabs button .ic{font-size:22px;line-height:1.2}
+nav.tabs button[aria-current="page"]{color:var(--accent);background:var(--soft)}
+.toast{position:fixed;left:50%;transform:translateX(-50%);bottom:calc(84px + env(safe-area-inset-bottom,0px));background:var(--ink);color:var(--surface);padding:10px 16px;border-radius:12px;font-size:14px;z-index:9;max-width:90vw;text-align:center}
+.family{font-family:var(--display);font-size:30px;line-height:1.1;color:var(--accent)}
+textarea{resize:vertical;min-height:70px;line-height:1.45}
+.qcard{background:linear-gradient(160deg,var(--kelin-soft),var(--kuyov-soft));display:grid;gap:10px}
+.qbox h3{font-size:21px}
+.ans{border-radius:14px;padding:10px 12px;background:var(--surface);display:grid;gap:2px;overflow-wrap:anywhere}
+.ans.kuyov{border-left:4px solid var(--kuyov)} .ans.kelin{border-left:4px solid var(--kelin)}
+.ansedit{justify-self:start;margin-top:4px;background:none;border:0;padding:2px 0;font:inherit;font-size:12px;font-weight:800;color:var(--accent);cursor:pointer}
+.ans .who{font-size:12px;font-weight:800;color:var(--muted)}
+.moods{display:grid;grid-template-columns:repeat(4,1fr);gap:8px}
+.moods button{border:1px solid var(--line);background:var(--bg,transparent);border-radius:14px;padding:8px 2px;display:grid;gap:2px;justify-items:center;cursor:pointer;color:var(--ink);font-size:11px;font-weight:700}
+.moods button .e{font-size:26px;line-height:1.2}
+.moods button[aria-pressed="true"]{border:2px solid var(--accent);background:var(--soft);color:var(--accent)}
+.week{display:grid;grid-template-columns:auto repeat(7,1fr);gap:4px 2px;align-items:center;text-align:center;font-size:12px}
+.week .e{font-size:22px} .week .lbl{text-align:left;font-weight:800;padding-right:6px;white-space:nowrap}
+.week .today{color:var(--accent);font-weight:800}
+.album{display:grid;gap:14px}
+.pday{display:grid;gap:6px} .pday .pics{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.pic{border:0;padding:0;background:var(--soft);border-radius:14px;overflow:hidden;cursor:pointer;position:relative;aspect-ratio:1;display:grid;place-items:center;color:var(--muted);font-weight:700;font-size:13px}
+.pic img{width:100%;height:100%;object-fit:cover;display:block}
+.pic .who{position:absolute;left:6px;top:6px;background:rgba(0,0,0,.55);color:#fff;border-radius:99px;padding:1px 8px;font-size:12px}
+.pcap{font-size:13px;color:var(--muted);overflow-wrap:anywhere}
+.lightbox{position:fixed;inset:0;z-index:50;background:rgba(0,0,0,.9);display:grid;place-items:center;align-content:center;gap:10px;padding:16px;color:#fff;text-align:center}
+.lightbox img{max-width:100%;max-height:78vh;border-radius:12px}
+.wish{display:flex;gap:10px;align-items:center;padding:10px 0;border-bottom:1px solid var(--line)}
+.wish:last-child{border-bottom:0}
+.wish .ck{width:30px;height:30px;border-radius:50%;border:2px solid var(--line);background:none;cursor:pointer;flex:none;font-size:15px;color:var(--accent-ink)}
+.wish.done .ck{background:var(--accent);border-color:var(--accent)}
+.wish.done .t{text-decoration:line-through;color:var(--muted)}
+.wish .t{flex:1;min-width:0;overflow-wrap:anywhere}
+.streak{display:inline-block;background:var(--gold-soft);color:var(--gold);font-weight:800;border-radius:99px;padding:2px 10px;font-size:13px}
+.secret{border-radius:14px;padding:12px;background:var(--surface);text-align:center;font-weight:700;color:var(--muted)}
+.notes{display:flex;flex-direction:column;gap:10px}
+.note{max-width:86%;border-radius:16px;padding:10px 14px;display:grid;gap:4px;overflow-wrap:anywhere;white-space:pre-wrap}
+.note.kuyov{background:var(--kuyov-soft);align-self:flex-start;border-bottom-left-radius:4px}
+.note.kelin{background:var(--kelin-soft);align-self:flex-start;border-bottom-left-radius:4px}
+.note.mine{align-self:flex-end;border-bottom-left-radius:16px;border-bottom-right-radius:4px}
+.note .meta{font-size:12px;color:var(--muted);display:flex;gap:8px;align-items:center;justify-content:space-between;white-space:normal}
+.timeline{display:flex;flex-direction:column;gap:0;position:relative}
+.moment{display:grid;grid-template-columns:44px 1fr;gap:12px;padding-bottom:18px;position:relative}
+.moment::before{content:"";position:absolute;left:21px;top:44px;bottom:0;width:2px;background:var(--line)}
+.moment:last-child::before{display:none}
+.moment .dot{width:44px;height:44px;border-radius:50%;background:var(--gold-soft);display:grid;place-items:center;font-size:22px}
+.moment img{width:100%;max-height:320px;object-fit:cover;border-radius:14px;margin-top:6px}
+.moment .d{font-size:13px;color:var(--gold);font-weight:800}
+.spin{width:36px;height:36px;border-radius:50%;border:4px solid var(--line);border-top-color:var(--accent);animation:sp 1s linear infinite;margin:auto}
+@keyframes sp{to{transform:rotate(360deg)}}
+.games{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.gcard{border:0;border-radius:18px;padding:14px 12px;background:var(--surface);display:grid;gap:3px;text-align:left;cursor:pointer;position:relative;font:inherit;color:inherit;align-content:start}
+.gcard .ic{font-size:30px;line-height:1.15} .gcard b{font-size:16px} .gcard .sub{font-size:12px;color:var(--muted)}
+.gcard.two{background:linear-gradient(160deg,var(--kuyov-soft),var(--kelin-soft))}
+.badge{justify-self:start;margin-top:4px;background:var(--accent);color:var(--accent-ink);font-size:11px;font-weight:800;padding:2px 9px;border-radius:99px}
+.badge.calm{background:var(--line);color:var(--muted)}
+.gpanel{display:grid;gap:12px}
+.gtop{display:flex;align-items:center;justify-content:space-between;gap:10px}
+.back{border:0;background:var(--surface);border-radius:12px;padding:8px 12px;font-weight:800;cursor:pointer}
+.score{display:flex;justify-content:center;align-items:center;gap:12px;font-weight:800;font-size:15px;flex-wrap:wrap}
+.score .n{font-family:var(--display);font-size:26px;font-weight:400}
+.turn{text-align:center;font-weight:800;padding:10px;border-radius:12px;background:var(--soft);color:var(--accent)}
+.turn.wait{background:var(--line);color:var(--muted)} .turn.win{background:var(--gold-soft);color:var(--gold)}
+.board{display:grid;grid-template-columns:repeat(8,1fr);width:100%;max-width:440px;margin:0 auto;border-radius:10px;overflow:hidden;border:4px solid #7A5A3A;touch-action:manipulation}
+.sq{border:0;padding:0;margin:0;display:grid;place-items:center;font-size:min(8.6vw,40px);line-height:1;cursor:pointer;position:relative;aspect-ratio:1;font-family:"Segoe UI Symbol","Noto Sans Symbols 2","Apple Symbols",serif}
+.sq.l{background:#F0D9B5} .sq.d{background:#B58863}
+.sq.last{background-image:linear-gradient(rgba(255,214,0,.38),rgba(255,214,0,.38))}
+.sq.sel{background-image:linear-gradient(rgba(70,160,80,.6),rgba(70,160,80,.6))}
+.sq.chk{background-image:radial-gradient(rgba(230,30,30,.85),rgba(230,30,30,0) 75%)}
+.sq.tgt::after{content:"";width:30%;height:30%;border-radius:50%;background:rgba(20,20,20,.3);position:absolute}
+.sq.tgt.cap::after{width:86%;height:86%;background:transparent;border:4px solid rgba(20,20,20,.3);box-sizing:border-box}
+.pw{color:#FFFFFF;text-shadow:0 0 2px #000,0 0 1px #000,0 1px 1px #000} .pb{color:#1A1A1A}
+.xo{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;width:100%;max-width:330px;margin:0 auto}
+.xo button{aspect-ratio:1;border:0;border-radius:16px;background:var(--surface);font-size:52px;line-height:1;cursor:pointer;font-family:var(--display)}
+.xo .X{color:var(--kuyov)} .xo .O{color:var(--kelin)} .xo .wl{background:var(--gold-soft)}
+.pick{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.pick button{border:2px solid var(--line);background:var(--surface);border-radius:18px;padding:18px 8px;font-weight:800;font-size:17px;cursor:pointer;display:grid;gap:4px;justify-items:center;font-family:var(--body);color:inherit}
+.pick button .em{font-size:34px;line-height:1.1}
+.pick button[aria-pressed="true"]{border-color:var(--accent);background:var(--soft)}
+.pick button:disabled{cursor:default}
+.bigq{font-family:var(--display);font-size:24px;text-align:center;line-height:1.25;padding:6px 4px;text-wrap:balance}
+.tcard{border-radius:20px;padding:24px 16px;text-align:center;font-size:20px;font-weight:700;min-height:150px;display:grid;place-items:center;gap:6px;background:linear-gradient(160deg,var(--soft),var(--gold-soft));overflow-wrap:anywhere}
+.tcard.dare{background:linear-gradient(160deg,var(--kuyov-soft),var(--soft))}
+.tcard .k{font-size:12px;font-weight:800;color:var(--muted);letter-spacing:.08em}
+.wheel{font-size:21px;font-weight:800;text-align:center;min-height:150px;display:grid;place-items:center;border-radius:20px;background:linear-gradient(160deg,var(--gold-soft),var(--kelin-soft));padding:16px;overflow-wrap:anywhere}
+.wheel.spin{opacity:.75}
+.seg{display:flex;gap:6px;flex-wrap:wrap}.seg button{flex:1 1 auto;border:1px solid var(--line,rgba(127,127,127,.25));background:none;color:inherit;font:inherit;font-weight:700;border-radius:99px;padding:8px 12px;cursor:pointer}
+.seg button[aria-pressed=true]{background:var(--accent);color:#fff;border-color:var(--accent)}
+.idea{display:grid;grid-template-columns:auto 1fr;gap:4px 12px;align-items:start;padding:12px 0;border-top:1px solid var(--line,rgba(127,127,127,.18))}
+.idea .ie{font-size:28px;line-height:1}.idea b{font-size:16px}.idea .act{grid-column:1/-1;display:flex;gap:8px;flex-wrap:wrap}
+.idea .act .btn{padding:8px 12px;font-size:14px}.plan{display:grid;gap:8px;padding:12px;border-radius:16px;background:var(--accent-soft,rgba(127,127,127,.08))}
+.chip{display:inline-block;font-size:12px;font-weight:800;border-radius:99px;padding:3px 9px;background:rgba(127,127,127,.15)}
+.chip.ok{background:#22c55e22;color:#16a34a}.chip.wait{background:#f59e0b22;color:#d97706}
+.stars button{border:0;background:none;font-size:24px;cursor:pointer;padding:2px}
+.two-btn{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.btn.ghost{background:var(--surface);color:var(--ink);border:1px solid var(--line)}
+</style>
+</head>
+<body>
+<div class="app">
+  <!-- loading / errors -->
+  <section class="center" id="v-load"><div style="display:grid;gap:14px"><div class="spin"></div><p class="muted" id="load-msg">Yuklanmoqda…</p></div></section>
+
+  <!-- register -->
+  <section class="center" id="v-reg" hidden>
+    <div style="display:grid;gap:16px;width:100%">
+      <div style="font-size:44px">💍</div>
+      <h1>Xush kelibsiz!</h1>
+      <p class="muted">Akhrorovlar oilasining shaxsiy ilovasi. Faqat ikkingiz uchun. Siz kimsiz?</p>
+      <div class="roles">
+        <button class="role kuyov" type="button" data-r="kuyov" aria-pressed="false"><span class="em">🤵</span><b>KUYOV</b><span class="muted small" id="r-kuyov-n">Men kuyovman</span></button>
+        <button class="role kelin" type="button" data-r="kelin" aria-pressed="false"><span class="em">👰</span><b>KELIN</b><span class="muted small" id="r-kelin-n">Men kelinman</span></button>
+      </div>
+      <label class="f" style="text-align:left">Ismingiz<input id="r-name" maxlength="30" placeholder="Ismingiz"></label>
+      <button class="btn block" id="r-go" disabled>Kirish</button>
+    </div>
+  </section>
+
+  <!-- home -->
+  <section class="view" id="v-home" hidden>
+    <div class="hero">
+      <div class="family">Akhrorovs</div>
+      <div class="couple" id="couple"></div>
+      <div class="countlabel" id="countlabel"></div>
+      <div class="count" id="count"></div>
+      <div class="muted" id="h-date"></div>
+    </div>
+    <div class="events" hidden>
+      <div class="event osh" id="ev-osh"><div class="ic">🍚</div><b>Ertalabki Osh</b><div class="time" id="osh-time">07:00</div><div class="muted small" id="osh-place"></div></div>
+      <div class="event vecher" id="ev-vecher"><div class="ic">🌙</div><b>Vecher</b><div class="time" id="vecher-time">18:00</div><div class="muted small" id="vecher-place"></div></div>
+    </div>
+    <div class="tiles">
+      <button class="tile" data-go="kitob"><span class="ic">📖</span><b id="t-book">0/8</b><span>kitob</span></button>
+      <button class="tile" data-go="biz"><span class="ic">💌</span><b id="t-notes">0</b><span>sevgi xati</span></button>
+      <button class="tile" data-go="xotira"><span class="ic">📍</span><b id="t-dates">0</b><span>uchrashuv</span></button>
+    </div>
+    <button class="card qcard" data-go="biz" style="border:0;text-align:left;cursor:pointer;font:inherit;color:inherit">
+      <span class="small muted" style="font-weight:800">❓ BUGUNGI SAVOL</span>
+      <span id="h-q" style="font-family:var(--display);font-size:20px"></span>
+      <span id="h-q-st" class="small" style="font-weight:700;color:var(--accent)"></span>
+    </button>
+    <div class="card" id="h-miss" style="display:grid;gap:10px;border:2px solid #d6336c" hidden></div>
+    <input type="file" id="miss-file" accept="image/*" hidden>
+    <div class="card" id="h-invite" style="display:grid;gap:10px" hidden></div>
+    <div class="card" id="h-todo" style="display:grid;gap:8px"></div>
+    <button class="card" data-go="biz" id="h-note" style="border:0;text-align:left;cursor:pointer;font:inherit;color:inherit" hidden></button>
+    <button class="card gcard two" data-go="oyin" id="h-games" style="grid-template-columns:auto 1fr;align-items:center;gap:12px"><span class="ic">🎲</span><span style="display:grid;gap:2px"><span class="small muted" style="font-weight:800">O'YINLAR</span><span id="h-games-t" style="font-weight:700">Shaxmat, X-O va yana 4 ta o'yin →</span></span></button>
+    <details class="card" id="theme-card">
+      <summary style="font-weight:800;cursor:pointer">🎨 Ko'rinish</summary>
+      <div style="display:grid;gap:12px;margin-top:12px">
+        <div class="small muted" style="font-weight:800">REJIM</div>
+        <div class="swatches" id="th-mode"></div>
+        <div class="small muted" style="font-weight:800">ASOSIY RANG</div>
+        <div class="dots" id="th-accent"></div>
+        <div class="small muted">Har kim o'z telefonida o'zi tanlaydi.</div>
+      </div>
+    </details>
+    <details class="card" id="settings-card" hidden>
+      <summary>✏️ To'y ma'lumotlari</summary>
+      <form id="f-settings" class="addform" style="margin-top:14px">
+        <label class="f">To'y kuni<input id="s-date" type="date"></label>
+        <div class="row"><label class="f">🍚 Osh vaqti<input id="s-osh-time" type="time"></label><label class="f" style="flex:2 1 180px">Osh joyi<input id="s-osh-place" maxlength="80" placeholder="Masalan: uyimizda"></label></div>
+        <div class="row"><label class="f">🌙 Vecher vaqti<input id="s-vecher-time" type="time"></label><label class="f" style="flex:2 1 180px">Vecher joyi<input id="s-vecher-place" maxlength="80" placeholder="To'yxona nomi"></label></div>
+        <button class="btn" type="submit">Saqlash</button>
+      </form>
+    </details>
+    <p class="muted small" style="text-align:center">Har kuni ertalab 8:00 da bot sizga eslatma va bugungi savolni yuboradi ☀️</p>
+  </section>
+
+  <!-- biz (us) -->
+  <section class="view" id="v-biz" hidden>
+    <div><h2>Ikkimiz 💑</h2><div class="muted">Bugungi savol, sevgi xatlari va hikoyamiz</div></div>
+
+    <div class="card qcard">
+      <div class="row" style="justify-content:space-between"><span class="small muted" style="font-weight:800">❓ BUGUNGI SAVOL</span><span class="streak" id="q-streak" hidden></span></div>
+      <h3 id="q-text"></h3>
+      <div id="q-answers" style="display:grid;gap:8px"></div>
+      <form id="f-ans" class="addform">
+        <textarea id="q-input" maxlength="500" rows="2" placeholder="Javobingizni yozing…" required></textarea>
+        <button class="btn" type="submit">Javob berish</button>
+      </form>
+    </div>
+
+    <div class="card qcard" id="q-missed" hidden style="border:2px solid #e5484d">
+      <span class="small" style="font-weight:800;color:#e5484d">⚠️ JAVOB BERILMAGAN SAVOLLAR</span>
+      <div class="muted small">Bu savollarni o'tkazib yubordingiz - hozir javob bering. Juftingizning javobi siz javob bergandan keyin ochiladi.</div>
+      <div id="q-missed-list" style="display:grid;gap:12px"></div>
+    </div>
+
+    <div class="card addform">
+      <h3>💌 Sevgi xatlari</h3>
+      <form id="f-note" class="addform">
+        <textarea id="n-text" maxlength="1000" rows="3" placeholder="" required></textarea>
+        <button class="btn" type="submit">Yuborish 💌</button>
+      </form>
+      <div class="notes" id="n-list"></div>
+    </div>
+
+    <div class="card addform">
+      <h3>📖 Bizning hikoyamiz</h3>
+      <div class="timeline" id="s-list"></div>
+      <details id="s-add">
+        <summary style="cursor:pointer;font-weight:800;color:var(--accent)">+ Yangi lahza qo'shish</summary>
+        <form id="f-story" class="addform" style="margin-top:12px">
+          <div class="row">
+            <label class="f">Sana<input id="st-date" type="date" required></label>
+            <label class="f">Turi<select id="st-emoji">
+              <option value="💕">💕 Tanishuv</option><option value="💬">💬 Birinchi suhbat</option><option value="🌹">🌹 Birinchi uchrashuv</option>
+              <option value="💍">💍 Unashtirish</option><option value="🤲">🤲 Fotiha</option><option value="🎉">🎉 To'y</option>
+              <option value="✈️">✈️ Sayohat</option><option value="🏡">🏡 Uyimiz</option><option value="👶">👶 Farzand</option><option value="⭐">⭐ Boshqa</option>
+            </select></label>
+          </div>
+          <input id="st-title" maxlength="80" placeholder="Sarlavha: Birinchi marta ko'rishganimiz" required>
+          <textarea id="st-text" maxlength="1000" rows="3" placeholder="Nima bo'lgan edi? Eslab yozing…"></textarea>
+          <label class="f">Rasm (ixtiyoriy)<input id="st-photo" type="file" accept="image/*"></label>
+          <button class="btn" type="submit" id="st-go">Saqlash</button>
+        </form>
+      </details>
+    </div>
+
+    <details class="card" id="q-old">
+      <summary>🗂 Oldingi savollar</summary>
+      <div class="list" id="q-old-list" style="margin-top:10px"></div>
+    </details>
+    <div class="card addform">
+      <h3>😊 Bugungi kayfiyatingiz</h3>
+      <div class="moods" id="m-pick"></div>
+      <input id="m-text" maxlength="120" placeholder="Nega shunday? (ixtiyoriy, keyin kayfiyatni bosing)">
+      <div class="small muted" style="font-weight:800;margin-top:6px">SO'NGGI 7 KUN</div>
+      <div class="week" id="m-week"></div>
+    </div>
+
+  </section>
+
+  <!-- xotira -->
+  <section class="view" id="v-xotira" hidden>
+    <div><h2>Uchrashuv 📍</h2><div class="muted">Rejalarimiz, joy g'oyalari va orzularimiz</div></div>
+    <div class="card addform" id="d-plans"></div>
+    <div class="card addform" id="d-ideas"></div>
+
+    <div class="card addform" hidden>
+      <h3>📸 Kunning surati</h3>
+      <div class="muted small" id="p-hint">Har kuni bitta surat - oylar o'tib chiroyli albom bo'ladi.</div>
+      <form id="f-photo" class="addform">
+        <input id="p-file" type="file" accept="image/*" required>
+        <input id="p-text" maxlength="150" placeholder="Izoh (ixtiyoriy)">
+        <button class="btn" type="submit" id="p-go">Yuklash 📸</button>
+      </form>
+      <div class="album" id="p-album"></div>
+    </div>
+
+    <div class="card addform">
+      <h3>✨ Orzularimiz</h3>
+      <div class="muted small" id="w-count">Birga qilmoqchi bo'lgan ishlaringiz</div>
+      <form id="f-wish" class="addform">
+        <div class="row">
+          <select id="w-emoji" style="flex:none">
+            <option value="✈️">✈️ Sayohat</option><option value="🏡">🏡 Uy</option><option value="🍽">🍽 Taom</option>
+            <option value="🎉">🎉 Tajriba</option><option value="🎯">🎯 Maqsad</option><option value="🎁">🎁 Sovg'a</option><option value="⭐">⭐ Boshqa</option>
+          </select>
+          <input id="w-text" maxlength="150" placeholder="Masalan: Samarqandga birga borish" required style="flex:1 1 160px">
+        </div>
+        <button class="btn" type="submit">Qo'shish ✨</button>
+      </form>
+      <div id="w-list"></div>
+    </div>
+  </section>
+  <div class="lightbox" id="lightbox" hidden><img id="lb-img" alt=""><div id="lb-cap"></div><div class="small" style="opacity:.7">Yopish uchun bosing</div></div>
+
+  <!-- kitob -->
+  <section class="view" id="v-kitob" hidden>
+    <div class="seg2" id="k-seg"><button type="button" data-k="quran">🕋 Qur'on</button><button type="button" data-k="oila">📖 Baxtiyor oila</button></div>
+    <div class="ksub" id="k-quran"></div>
+    <div class="qplayer" id="q-player" hidden>
+      <div class="row" style="justify-content:space-between;flex-wrap:nowrap"><b id="q-player-t" style="font-size:13px;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap"></b><button class="x" type="button" id="q-player-x" style="color:#FFF6DA">✕</button></div>
+      <audio id="q-audio" controls preload="auto" playsinline style="width:100%;height:40px"></audio>
+    </div>
+    <div class="ksub" id="k-oila">
+    <div><h2>📖 Baxtiyor oila</h2><div class="muted" id="k-sum"></div></div>
+    <div class="bar"><i id="k-bar"></i></div>
+    <div class="card bk-tip" id="k-tip"></div>
+    <div class="card bk-turn" id="k-turn"></div>
+    <div class="card" id="k-heard" hidden></div>
+    <div class="card" id="k-player" hidden style="display:grid;gap:8px"><b id="k-player-t"></b><audio id="k-audio" controls preload="auto" style="width:100%"></audio></div>
+    <div class="card"><h3 style="margin:0 0 4px">📚 Keyin nimani o'qiymiz?</h3><div class="small muted" style="margin-bottom:6px">Shayx Muhammad Sodiq Muhammad Yusufning oila va din bo'yicha foydali kitoblari. ⭐ bosib keyingi kitobni tanlang.</div><div id="k-books"></div>
+      <button class="btn ghost block" type="button" style="margin-top:10px" onclick="tg?tg.openLink('https://hilolnashr.uz'):open('https://hilolnashr.uz')">🛒 Hilol Nashr saytida ko'rish</button></div>
+    <details class="card"><summary style="font-weight:800;cursor:pointer">🗂 Barcha mavzular rejasi</summary><div id="k-plan" style="margin-top:8px"></div></details>
+    <div class="small muted" style="text-align:center">Shayx Muhammad Sodiq Muhammad Yusuf. Eslatmalar - mavzuni eslash uchun qisqa xulosa, to'liq matn kitobda.</div>
+    </div>
+  </section>
+
+  <!-- games -->
+  <section class="view" id="v-oyin" hidden>
+    <div class="view" id="g-home">
+      <div><h2>O'yinlar 🎲</h2><div class="muted">Har kim o'z telefonidan, navbat bilan. Navbatingiz kelganda bot xabar beradi.</div></div>
+      <div class="games" id="g-cards"></div>
+      <div class="card"><b>🏆 Umumiy hisob</b><div class="list" id="g-score" style="margin-top:4px"></div></div>
+    </div>
+    <div class="gpanel" id="g-panel" hidden></div>
+  </section>
+</div>
+
+<nav class="tabs" id="tabs" hidden><div class="wrap">
+  <button data-v="home"><span class="ic">🏠</span>Asosiy</button>
+  <button data-v="biz"><span class="ic">💑</span>Ikkimiz</button>
+  <button data-v="xotira"><span class="ic">📍</span>Uchrashuv</button>
+  <button data-v="oyin"><span class="ic">🎲</span>O'yinlar</button>
+  <button data-v="kitob"><span class="ic">📖</span>Kitob</button>
+</div></nav>
+<div class="toast" id="toast" hidden></div>
+
+<script>
+(() => {
+const API_URL = "https://script.google.com/macros/s/AKfycbxz1ppI-4VcJbvj9qTVlRUJgIEY4ydR7h-pNhHhbVjoVIk6xTdoioGV93ti4pjABJp77A/exec";
+const tg = window.Telegram && window.Telegram.WebApp;
+const initData = tg ? tg.initData : "";
+const $ = id => document.getElementById(id);
+const ROLE={kuyov:"Kuyov",kelin:"Kelin",ikkalamiz:"Ikkalamiz"};
+const NEXT={waiting:"yes",yes:"no",no:"waiting"}, STATUS={waiting:"Kutilmoqda",yes:"Keladi",no:"Kelmaydi"};
+const OYLAR=["yanvar","fevral","mart","aprel","may","iyun","iyul","avgust","sentyabr","oktyabr","noyabr","dekabr"];
+const HAFTA=["Yakshanba","Dushanba","Seshanba","Chorshanba","Payshanba","Juma","Shanba"];
+let S={people:{},settings:{},tasks:[],guests:[],costs:[],notes:[],story:[],answers:[],games:{},today:null,me:null};
+let current="home", openGame=null;
+
+function h(tag,attrs,...kids){ const e=document.createElement(tag);
+  for(const[k,v] of Object.entries(attrs||{})){ if(v==null||v===false) continue; if(k.startsWith("on")) e.addEventListener(k.slice(2),v); else if(k==="class") e.className=v; else e.setAttribute(k,v===true?"":v); }
+  for(const c of kids.flat()){ if(c==null||c===false) continue; e.append(c instanceof Node?c:document.createTextNode(String(c))); } return e; }
+function toast(m){ const t=$("toast"); t.textContent=m; t.hidden=false; clearTimeout(toast.t); toast.t=setTimeout(()=>t.hidden=true,2600); }
+const haptic=t=>{ try{ tg&&tg.HapticFeedback&&(t==="ok"?tg.HapticFeedback.notificationOccurred("success"):tg.HapticFeedback.impactOccurred("light")); }catch(e){} };
+const pad=n=>String(n).padStart(2,"0");
+const at=(d,t)=>{ if(!d) return null; const[y,m,dd]=d.split("-").map(Number); const[hh,mm]=(t||"00:00").split(":").map(Number); return new Date(y,m-1,dd,hh||0,mm||0); };
+const cur=()=>S.settings.currency||"so'm";
+const money=n=>{ const v=Math.round(Number(n)||0).toLocaleString("ru-RU"); return cur()==="$"?"$"+v:v+" so'm"; };
+const sum=(a,f)=>a.reduce((s,x)=>s+(Number(f(x))||0),0);
+function delBtn(fn){ const b=h("button",{class:"x",type:"button"},"O'chirish");
+  b.addEventListener("click",()=>{ if(b.classList.contains("armed")){fn();return;} b.classList.add("armed"); b.textContent="Yana bosing"; setTimeout(()=>{b.classList.remove("armed");b.textContent="O'chirish";},3000); }); return b; }
+function seg(id){ const box=$(id); box.addEventListener("click",e=>{ const b=e.target.closest("button"); if(!b) return; box.querySelectorAll("button").forEach(x=>x.setAttribute("aria-pressed",String(x===b))); haptic(); }); return ()=>box.querySelector('[aria-pressed="true"]')?.dataset.v; }
+
+/* ---------- API ---------- */
+let busy=0;
+async function api(op,extra){
+  busy++;
+  try{
+    const r=await fetch(API_URL,{method:"POST",headers:{"Content-Type":"text/plain;charset=utf-8"},body:JSON.stringify({initData,op,...extra})});
+    const j=await r.json(); return j;
+  } catch(e){ return {ok:false,error:"network"}; }
+  finally{ busy--; }
+}
+function apply(j){
+  if(!j||!j.ok){ showError(j); return false; }
+  if(j.needRegister){ showReg(j); return false; }
+  S=j; render(); return true;
+}
+function showError(j){
+  const m = !tg||!initData ? "Bu ilova faqat Telegram ichida ochiladi. Botdagi \"💑 Akhrorovs\" tugmasini bosing."
+    : j&&j.error==="closed" ? "Bu ilova faqat Akhrorovlar oilasi uchun. 💑"
+    : j&&j.error==="auth" ? "Tekshiruv o'tmadi. Ilovani yopib, qaytadan oching."
+    : "Internet bilan muammo. Qaytadan urinib ko'ring.";
+  if(!$("v-load").hidden || current==="load"){ $("load-msg").textContent=m; $("v-load").querySelector(".spin").hidden=true; }
+  else toast(m);
+}
+async function act(op,extra,okMsg){ haptic(); const j=await api(op,extra); if(apply(j)&&okMsg){ toast(okMsg); haptic("ok"); } }
+
+/* ---------- views ---------- */
+function show(v){
+  current=v;
+  if(v!=="oyin") openGame=null;
+  for(const id of ["load","reg","home","biz","xotira","oyin","kitob"]) $("v-"+id).hidden = id!==v;
+  if(v==="oyin") renderGames();
+  $("tabs").hidden = ["load","reg"].includes(v);
+  document.querySelectorAll("nav.tabs button").forEach(b=>{ if(b.dataset.v===v) b.setAttribute("aria-current","page"); else b.removeAttribute("aria-current"); });
+  if(tg){ if(v==="home"||v==="reg"||v==="load") tg.BackButton.hide(); else tg.BackButton.show(); }
+  window.scrollTo(0,0);
+}
+document.querySelectorAll("nav.tabs button,[data-go]").forEach(b=>b.addEventListener("click",()=>{ haptic(); show(b.dataset.v||b.dataset.go); }));
+if(tg){ tg.BackButton.onClick(()=>{ if(current==="oyin"&&openGame){ openGame=null; renderGames(); window.scrollTo(0,0); } else show("home"); }); }
+
+/* ---------- register ---------- */
+let regRole=null;
+function showReg(j){
+  show("reg");
+  if(j.tgName && !$("r-name").value) $("r-name").value=j.tgName;
+  document.querySelectorAll(".role").forEach(b=>{ const free=(j.freeRoles||[]).includes(b.dataset.r); b.disabled=!free; if(!free){ $("r-"+b.dataset.r+"-n").textContent="band"; if(regRole===b.dataset.r) regRole=null; } });
+  updReg();
+}
+function updReg(){ document.querySelectorAll(".role").forEach(b=>b.setAttribute("aria-pressed",String(b.dataset.r===regRole))); $("r-go").disabled=!regRole||!$("r-name").value.trim(); }
+document.querySelectorAll(".role").forEach(b=>b.addEventListener("click",()=>{ regRole=b.dataset.r; haptic(); updReg(); }));
+$("r-name").addEventListener("input",updReg);
+$("r-go").addEventListener("click",async()=>{
+  $("r-go").disabled=true;
+  const j=await api("register",{role:regRole,name:$("r-name").value.trim()});
+  if(j&&j.error==="taken"){ toast("Bu rol band"); boot(); return; }
+  if(apply(j)){ show("home"); haptic("ok"); toast(regRole==="kuyov"?"Xush kelibsiz, kuyov! 🤵":"Xush kelibsiz, kelin! 👰"); }
+  else $("r-go").disabled=false;
+});
+
+/* ---------- render ---------- */
+const byRole=r=>Object.values(S.people||{}).find(p=>p.role===r);
+function render(){ renderHome(); renderBiz(); renderXotira(); renderDates(); renderBook(); renderQuran(); renderGames(); }
+function nextDate(){ const now=Date.now(); return (S.dates||[]).filter(d=>d.status==="accepted"&&new Date(d.when).getTime()>now-3*36e5).sort((a,b)=>a.when<b.when?-1:1)[0]; }
+let tickKey="";
+function tick(){
+  const c=$("count"), d=nextDate(), now=Date.now();
+  if(!d){ if(tickKey!=="none"){ tickKey="none"; $("countlabel").textContent="📍 Keyingi uchrashuvni rejalashtiring";
+      c.replaceChildren(h("button",{class:"btn",type:"button",onclick:()=>{ haptic(); show("xotira"); }},"💡 G'oya tanlash")); $("h-date").textContent=""; } return; }
+  tickKey=d.id; $("countlabel").textContent=(d.emoji||"📍")+" "+d.title; $("h-date").textContent=whenTxt(d.when)+(d.place?" · "+d.place:"");
+  const ms=new Date(d.when).getTime()-now;
+  if(ms>0) c.replaceChildren(...[[Math.floor(ms/864e5),"kun"],[Math.floor(ms%864e5/36e5),"soat"],[Math.floor(ms%36e5/6e4),"daqiqa"],[Math.floor(ms%6e4/1e3),"soniya"]].map(([n,t])=>h("div",{},h("b",{},pad(n)),h("span",{},t))));
+  else c.replaceChildren(h("div",{},h("b",{},"💑"),h("span",{},"Hozir!")));
+}
+setInterval(tick,1000);
+function renderHome(){
+  const k=byRole("kuyov"), l=byRole("kelin"), s=S.settings||{};
+  $("couple").replaceChildren(h("span",{class:"kuyovc"},"🤵 "+(k?.name||"Kuyov")), h("span",{class:"amp"},"&"), h("span",{class:"kelinc"},(l?.name||"Kelin")+" 👰"));
+  tick();
+  $("osh-time").textContent=s.oshTime||"07:00"; $("osh-place").textContent=s.oshPlace||"Joy kiritilmagan";
+  $("vecher-time").textContent=s.vecherTime||"18:00"; $("vecher-place").textContent=s.vecherPlace||"Joy kiritilmagan";
+  { const bk=S.book; $("t-book").textContent=bk?Math.min(bk.i,bk.sessions.length)+"/"+bk.sessions.length:"…"; }
+  $("t-notes").textContent=(S.notes||[]).length; $("t-dates").textContent=(S.dates||[]).filter(d=>d.status==="done").length;
+  const f=(id,v)=>{ if(document.activeElement!==$(id)) $(id).value=v??""; };
+  f("s-date",s.date); f("s-osh-time",s.oshTime||"07:00"); f("s-osh-place",s.oshPlace); f("s-vecher-time",s.vecherTime||"18:00"); f("s-vecher-place",s.vecherPlace);
+}
+$("f-settings").addEventListener("submit",e=>{ e.preventDefault();
+  act("settings",{data:{...S.settings,date:$("s-date").value,oshTime:$("s-osh-time").value||"07:00",oshPlace:$("s-osh-place").value.trim(),vecherTime:$("s-vecher-time").value||"18:00",vecherPlace:$("s-vecher-place").value.trim(),budget:Number(S.settings.budget)||0,currency:S.settings.currency||"so'm"}},"Saqlandi ✓").then(()=>{$("settings-card").open=false;}); });
+
+/* ---------- 📍 Uchrashuv: g'oyalar + taklif -> rozi -> bordik ---------- */
+const IDEAS={
+ tosh:[["🌳","Yapon bog'i","Sokin bog', ko'lcha va ko'prikchalar - kechki sayr uchun ajoyib","Japanese Garden Tashkent"],
+  ["🌸","Botanika bog'i","Gullar, katta daraxtlar va piknik","Tashkent Botanical Garden"],
+  ["🏙","Tashkent City bog'i","Favvoralar va kechki chiroqlar ostida sayr","Tashkent City Park"],
+  ["🎡","Magic City","Kechki chiroqlar, ko'ngilochar park, muzqaymoq","Magic City Tashkent"],
+  ["🕌","Hazrati Imom majmuasi","Usmon Mushafi saqlanadigan joy, birga ziyorat","Hazrati Imam Complex Tashkent"],
+  ["🕌","Minor masjidi va Anhor","Oq marmar masjid, keyin Anhor bo'yida sayr","Minor Mosque Tashkent"],
+  ["🛍","Chorsu bozori","Issiq non, meva, birga bozor qilish","Chorsu Bazaar"],
+  ["🍚","Markaziy Osiyo palov markazi","Tushlikka qozondan osh","Central Asian Plov Center Tashkent"],
+  ["📡","Toshkent teleminorasi","Shaharni balanddan birga ko'rish","Tashkent TV Tower"],
+  ["🎭","Navoiy teatri","Opera yoki balet kechasi","Alisher Navoi Theatre Tashkent"],
+  ["🚇","Metro sayohati","Eng chiroyli bekatlar: Kosmonavtlar, Alisher Navoiy","Kosmonavtlar metro station Tashkent"],
+  ["🏛","Amir Temur xiyoboni","Temuriylar tarixi muzeyi va xiyobonda sayr","Amir Timur Museum Tashkent"],
+  ["⛸","Humo Arena","Birga konkida uchish","Humo Arena Tashkent"],
+  ["🚂","Temir yo'l muzeyi","Eski parovozlar orasida sayr va suratlar","Tashkent Railway Museum"],
+  ["🎬","Uyda kino kechasi","Popkorn, choy va ikkalangiz tanlagan film",""],
+  ["👩‍🍳","Birga taom pishirish","Hech qachon pishirmagan yangi taom",""]],
+ uzb:[["🏔","Chorvoq suv ombori","Tog' havosi, moviy suv - Toshkentdan ~1,5 soat","Charvak Reservoir"],
+  ["⛷","Amirsoy","Chang'i, kanatka va tog' manzarasi","Amirsoy Resort"],
+  ["🚡","Chimyon","Kanatka bilan tog'ga chiqish","Chimgan Uzbekistan"],
+  ["🕌","Samarqand","Registon, Shohi Zinda - Afrosiyob poyezdida","Registan Samarkand"],
+  ["🏰","Buxoro","Ark, Poi Kalon, Labi Hovuz, Bahouddin Naqshband","Bukhara Old City"],
+  ["🧱","Xiva","Ichan Qal'a devorlarida quyosh botishi","Itchan Kala Khiva"],
+  ["🏛","Shahrisabz","Oqsaroy - Amir Temur vatani","Ak-Saray Palace Shahrisabz"],
+  ["🧵","Marg'ilon","Yodgorlik atlas fabrikasi, Farg'ona vodiysi","Yodgorlik Silk Factory Margilan"],
+  ["🏯","Qo'qon","Xudoyorxon saroyi","Khudayar Khan Palace Kokand"],
+  ["🐪","Nurota va Aydarko'l","O'tovda tunash, tuyada sayr, yulduzlar","Aydarkul Lake"],
+  ["🌲","Zomin milliy bog'i","Archazorlar va toza tog' havosi","Zaamin National Park"],
+  ["🕌","Termiz","Hakim at-Termiziy maqbarasi, Surxondaryo","Al-Hakim at-Termizi Mausoleum"],
+  ["🎨","Nukus","Savitskiy muzeyi","Savitsky Museum Nukus"],
+  ["🚢","Mo'ynoq","Kemalar qabristoni va Orol tarixi","Moynaq Ship Cemetery"]],
+ dunyo:[["🕋","Umra - Makka va Madina","Eng muborak safar, birga",""+"Masjid al-Haram"],
+  ["🕌","Istanbul","Sultonahmad, Bosfor bo'yida choy","Sultanahmet Istanbul"],
+  ["🎈","Kapadokiya","Tongda havo sharlari","Cappadocia Goreme"],
+  ["🏖","Antalya","Dengiz va eski shahar Kaleichi","Kaleici Antalya"],
+  ["🏙","Dubay","Burj Xalifa va cho'l safari","Burj Khalifa"],
+  ["🌴","Malayziya","Kuala-Lumpur va Langkavi orollari","Langkawi"],
+  ["🏝","Maldiv","Moviy suv ustidagi uycha","Maldives"],
+  ["⛰","Gruziya","Tbilisi va Kazbegi tog'lari","Kazbegi Georgia"],
+  ["🌊","Boku","Eski shahar va Kaspiy bo'yi","Baku Old City"],
+  ["🕌","Andalusiya","Alhambra va Kordoba masjidi","Alhambra Granada"],
+  ["🏜","Misr","Piramidalar va Nil bo'yi","Giza Pyramids"],
+  ["🕌","Qozon","Qul Sharif masjidi, Tatariston","Kul Sharif Mosque Kazan"],
+  ["🏔","Shveysariya","Alp tog'lari va ko'llar","Interlaken"],
+  ["🗻","Yaponiya","Kioto ibodatxonalari va sakura","Kyoto"]]
+};
+const CATS=[["tosh","🏙 Toshkent"],["uzb","🇺🇿 O'zbekiston"],["dunyo","🌍 Dunyo"]];
+let dCat="tosh", dOpen=null, dAlt=null, dDel=null;
+const whenTxt=w=>{ const d=new Date(w); return HAFTA[d.getDay()]+", "+d.getDate()+"-"+OYLAR[d.getMonth()]+" · "+pad(d.getHours())+":"+pad(d.getMinutes()); };
+const mapUrl=q=>"https://www.google.com/maps/search/?api=1&query="+encodeURIComponent(q);
+const goLink=u=>{ haptic(); if(tg&&tg.openLink) tg.openLink(u); else window.open(u,"_blank"); };
+const nextSat=()=>{ const d=new Date(); d.setDate(d.getDate()+((6-d.getDay()+7)%7||7)); return d.getFullYear()+"-"+pad(d.getMonth()+1)+"-"+pad(d.getDate()); };
+const todayStr=()=>{ const d=new Date(); return d.getFullYear()+"-"+pad(d.getMonth()+1)+"-"+pad(d.getDate()); };
+function whenForm(key,defDate,defTime,btnText,onGo,extra){
+  const di=h("input",{type:"date",value:defDate,min:todayStr(),required:true}), ti=h("input",{type:"time",value:defTime,required:true});
+  const ni=extra?h("input",{maxlength:"200",placeholder:"Izoh (ixtiyoriy): masalan, tushlikdan keyin"}):null;
+  return h("div",{class:"addform",style:"display:grid;gap:8px"},
+    h("div",{class:"row"},h("label",{class:"f"},"Kun",di),h("label",{class:"f"},"Soat",ti)),ni,
+    h("button",{class:"btn block",type:"button",onclick:()=>{ if(!di.value||!ti.value){ toast("Kun va soatni tanlang"); return; } onGo(di.value+"T"+ti.value,ni?ni.value.trim():""); }},btnText));
+}
+function propose(cat,[e,t,desc,q],when,note){
+  act("save",{coll:"dates",item:{title:t,emoji:e,cat,map:q||"",when,note}},"📍 Taklif yuborildi! "+nameOf(myRole()==="kelin"?"kuyov":"kelin")+" javob beradi 💕");
+  dOpen=null;
+}
+function planCard(d,me){
+  const mine=d.pby===me, past=new Date(d.when).getTime()<Date.now()-2*36e5, other=me==="kelin"?"kuyov":"kelin";
+  const save=ch=>({coll:"dates",item:{id:d.id,title:d.title,emoji:d.emoji,cat:d.cat,map:d.map,when:d.when,note:d.note,status:d.status,stars:d.stars,...ch}});
+  const kids=[h("div",{style:"display:flex;justify-content:space-between;gap:8px;align-items:center"},
+      h("b",{style:"font-size:17px"},(d.emoji||"📍")+" "+d.title),
+      h("span",{class:"chip "+(d.status==="accepted"?"ok":"wait")},d.status==="accepted"?"✅ Kelishildi":mine?"⏳ Javob kutilmoqda":"💌 Sizga taklif")),
+    h("div",{class:"small",style:"font-weight:700"},"📅 "+whenTxt(d.when)),
+    d.note?h("div",{class:"small muted"},"«"+d.note+"»"):null,
+    h("div",{class:"small muted"},(mine?"Siz":nameOf(d.pby))+" taklif qildi")];
+  const btns=[];
+  if(past&&d.status==="accepted"){
+    kids.push(h("div",{class:"small",style:"font-weight:800"},"Qanday o'tdi? Bosing:"),
+      h("div",{class:"stars"},...[1,2,3,4,5].map(n=>h("button",{type:"button","aria-label":n+" yurak",onclick:()=>act("save",save({status:"done",stars:n}),"❤️ Xotiraga qo'shildi!")},"❤️"))));
+  } else if(d.status==="proposed"&&!mine){
+    btns.push(h("button",{class:"btn",type:"button",onclick:()=>act("save",save({status:"accepted"}),"✅ Rozi bo'ldingiz! "+nameOf(d.pby)+"ga xabar ketdi 💕")},"✅ Boraman"),
+      h("button",{class:"btn ghost",type:"button",onclick:()=>{ haptic(); dAlt=dAlt===d.id?null:d.id; renderDates(); }},"🔄 Boshqa vaqt"));
+  }
+  if(!past||d.status!=="accepted") btns.push(h("button",{class:"btn ghost",type:"button",onclick:()=>{ if(dDel!==d.id){ dDel=d.id; haptic(); renderDates(); return; } dDel=null; act("delete",{coll:"dates",id:d.id},"Bekor qilindi"); }},dDel===d.id?"Rostdan bekor? Yana bosing":"✕ Bekor"));
+  if(d.map) btns.push(h("button",{class:"btn ghost",type:"button",onclick:()=>goLink(mapUrl(d.map))},"🗺 Xarita"));
+  if(btns.length) kids.push(h("div",{class:"act",style:"display:flex;gap:8px;flex-wrap:wrap"},...btns));
+  if(dAlt===d.id) kids.push(whenForm("alt",d.when.slice(0,10),d.when.slice(11,16),"🔄 Shu vaqtni taklif qilish",w=>{ dAlt=null; act("save",save({when:w,status:"proposed"}),"🔄 Yangi vaqt yuborildi"); }));
+  return h("div",{class:"plan"},...kids);
+}
+function renderDates(){
+  const me=myRole(); if(!me||!$("d-plans")) return;
+  const all=(S.dates||[]).slice(), active=all.filter(d=>d.status!=="done").sort((a,b)=>a.when<b.when?-1:1), done=all.filter(d=>d.status==="done").sort((a,b)=>a.when<b.when?1:-1);
+  $("d-plans").replaceChildren(h("h3",{},"💑 Rejalarimiz"),
+    ...(active.length?active.map(d=>planCard(d,me)):[h("div",{class:"empty"},"Hali reja yo'q. Pastdan g'oya tanlab, kun taklif qiling 👇")]),
+    done.length?h("div",{class:"small muted",style:"font-weight:800;margin-top:6px"},"❤️ BIRGA BORDIK: "+done.length+" TA"):null,
+    ...done.slice(0,6).map(d=>h("div",{class:"item"},h("span",{style:"font-size:20px"},d.emoji||"📍"),h("span",{class:"grow"},d.title,h("div",{class:"small muted"},fmtDay(d.when.slice(0,10)))),h("span",{},"❤️".repeat(d.stars||0)))));
+  // home card: a proposal waiting for MY answer
+  const wait=active.find(d=>d.status==="proposed"&&d.pby!==me), hd=$("h-invite");
+  if(wait){ hd.hidden=false; hd.style.border="2px solid var(--accent)";
+    hd.replaceChildren(h("div",{class:"small",style:"font-weight:800;color:var(--accent)"},"💌 "+nameOf(wait.pby).toUpperCase()+" SIZNI UCHRASHUVGA TAKLIF QILDI"),planCard(wait,me)); }
+  else hd.hidden=true;
+  // ideas
+  const list=IDEAS[dCat];
+  const kids=[h("h3",{},"💡 Qayerga boramiz?"),
+    h("div",{class:"seg"},...CATS.map(([k,l])=>h("button",{type:"button","aria-pressed":String(k===dCat),onclick:()=>{ haptic(); dCat=k; dOpen=null; renderDates(); }},l))),
+    h("button",{class:"btn ghost block",type:"button",onclick:()=>{ haptic("ok"); dOpen=dCat+":"+Math.floor(Math.random()*list.length); renderDates(); setTimeout(()=>{ const el=document.querySelector(".idea.open"); if(el) el.scrollIntoView({behavior:"smooth",block:"center"}); },50); }},"🎲 Tasodifiy g'oya")];
+  list.forEach((it,i)=>{ const key=dCat+":"+i, open=dOpen===key, [e,t,desc,q]=it;
+    const act2=[h("button",{class:"btn",type:"button",onclick:()=>{ haptic(); dOpen=open?null:key; renderDates(); }},open?"Yopish":"📅 Taklif qilish")];
+    if(q) act2.push(h("button",{class:"btn ghost",type:"button",onclick:()=>goLink(mapUrl(q))},"🗺 Xarita"));
+    if(dCat==="dunyo") act2.push(h("button",{class:"btn ghost",type:"button",onclick:()=>act("save",{coll:"wishes",item:{text:t+" - birga borish",emoji:"✈️"}},"✨ Orzularga qo'shildi")},"✨ Orzuga"));
+    kids.push(h("div",{class:"idea"+(open?" open":"")},h("span",{class:"ie"},e),h("div",{},h("b",{},t),h("div",{class:"small muted"},desc)),
+      h("div",{class:"act"},...act2),
+      open?h("div",{style:"grid-column:1/-1"},whenForm("p",nextSat(),dCat==="tosh"?"16:00":"09:00","💌 "+nameOf(me==="kelin"?"kuyov":"kelin")+"ga taklif yuborish",(w,n)=>propose(dCat,it,w,n),true)):null)); });
+  // own idea
+  const ci=h("input",{maxlength:"80",placeholder:"O'z g'oyangiz: masalan, Bodomzorda nonushta"});
+  kids.push(h("div",{class:"idea"},h("span",{class:"ie"},"✍️"),h("div",{},h("b",{},"O'z g'oyangiz"),h("div",{class:"small muted"},"Har qanday joy yoki ish")),
+    h("div",{style:"grid-column:1/-1;display:grid;gap:8px"},ci,whenForm("c",nextSat(),"16:00","💌 Taklif yuborish",(w,n)=>{ const t=ci.value.trim(); if(!t){ toast("G'oyani yozing"); return; } propose("custom",["💡",t,"",""],w,n); },true))));
+  $("d-ideas").replaceChildren(...kids);
+}
+
+/* ---------- kitob: "Baxtiyor oila" — navbat bilan ovozli xabar ---------- */
+const turnOf=i=>i%2===0?"kuyov":"kelin";
+let undoArmed=false;
+function renderBook(){
+  const bk=S.book; if(!bk) return;
+  const N=bk.sessions.length, i=bk.i, me=myRole(), other=me==="kuyov"?"kelin":"kuyov", oName=byRole(other)?.name||ROLE[other];
+  $("k-bar").style.width=Math.round(Math.min(i,N)/N*100)+"%";
+  $("k-sum").textContent=i>=N?"Kitob tugadi! 🎉":"Oxirigacha "+(N-i)+" ta suhbat qoldi · har kim navbat bilan 2-4 mavzu";
+  $("k-tip").replaceChildren(h("span",{class:"small muted",style:"font-weight:800"},"💡 BUGUNGI FIKR"),h("q",{},bk.tip.k),h("span",{class:"small muted"},bk.tip.t));
+  const t=$("k-turn");
+  renderBooks(); renderPlan(bk,i);
+  if(rec.st!=="idle"&&rec.st!=="sending"&&!recDirty) return;
+  recDirty=false;
+  if(i>=N){ const last=bk.sessions[N-1];
+    t.className="card bk-turn mine";
+    t.replaceChildren(h("h3",{style:"margin:0"},"🎉 Kitobni birga tugatdingiz!"),h("div",{},"Yakuniy suhbat: "+last.q),
+      h("button",{class:"btn ghost",type:"button",onclick:undoBtn},"↩︎ Oxirgi belgini bekor qilish"));
+  } else {
+    const s=bk.sessions[i], mine=turnOf(i)===me;
+    t.className="card bk-turn"+(mine?" mine":"");
+    t.replaceChildren(
+      h("div",{},h("span",{class:"chip "+turnOf(i)},(turnOf(i)==="kuyov"?"🤵 ":"👰 ")+(mine?"Navbat sizda":"Navbat "+oName+"da")),
+        h("div",{style:"font-weight:800;font-size:17px;margin-top:6px"},(i+1)+"-suhbat: "+(mine?"shu mavzularni ovozli xabarda gapirib bering 🎙":oName+" shu mavzularni gapirib beradi"))),
+      ...s.topics.map(tp=>h("div",{class:"bk-topic"},h("b",{},tp.t),h("ul",{},...tp.k.map(k=>h("li",{},k))))),
+      h("div",{class:"small",style:"background:var(--soft);border-radius:12px;padding:10px"},"💬 Birga muhokama: "+s.q),
+      mine?recPanel(i,oName)
+          :h("div",{style:"display:grid;gap:8px"},
+            (bk.cur||[]).length?h("div",{class:"rec",style:"justify-items:start;text-align:left"},h("b",{},"⏳ "+oName+" yozmoqda - "+bk.cur.length+" ta qism tayyor"),h("div",{class:"small muted"},"Hozirdan tinglashingiz mumkin:"),partBtns(i,bk.cur)):"",
+            h("button",{class:"btn ghost block",type:"button",onclick:()=>act("book",{action:"nudge"},oName+"ga eslatma yuborildi 🔔")},"🔔 "+oName+"ga eslatish")),
+      mine&&rec.st==="idle"&&!(bk.cur||[]).length?h("button",{type:"button",class:"small muted",style:"background:none;border:0;cursor:pointer;text-decoration:underline",onclick:()=>{ if(confirmTg()) act("book",{action:"done",i},"Belgilandi. Endi navbat "+oName+"da ❤️"); }},"Ovoz yozilmayaptimi? Telegramda yubordim deb belgilash"):"");
+  }
+  const last=bk.log[bk.log.length-1], hd=$("k-heard");
+  if(last&&last.by!==me&&!last.heard&&i<=N){ hd.hidden=false;
+    const lp=partsOf(last);
+    hd.replaceChildren(h("div",{style:"font-weight:700;margin-bottom:8px"},"🎧 "+oName+" "+(last.i+1)+"-suhbatni yubordi"+(lp.length?" ("+(lp.length>1?lp.length+" qism, ":"")+mmss(sumDur(lp))+")":"")),
+      lp.length?h("div",{style:"display:grid;gap:8px"},h("button",{class:"btn block",type:"button",onclick:()=>playVoice(last.i,0)},lp.length>1?"▶ Hammasini ketma-ket tinglash":"▶ Tinglash"),lp.length>1?partBtns(last.i,lp):""):
+      h("button",{class:"btn ghost block",type:"button",onclick:()=>act("book",{action:"heard"},"Rahmat! "+oName+"ga aytib qo'ydim ❤️")},"🎧 Telegramda tingladim ❤️"));
+  } else if(last&&last.by===me){ hd.hidden=false;
+    hd.replaceChildren(h("div",{class:"small"},last.heard?"✅ "+oName+" ovozli xabaringizni tingladi ❤️":"⏳ "+oName+" hali tinglamadi"),
+      h("button",{class:"x"+(undoArmed?" armed":""),type:"button",style:"margin-top:6px;background:none;border:0;padding:0;cursor:pointer;font-size:13px",onclick:undoBtn},undoArmed?"Yana bir marta bosing - bekor qilinadi":"↩︎ Xato bosdimmi? Bekor qilish"));
+  } else hd.hidden=true;
+}
+function renderPlan(bk,i){
+  $("k-plan").replaceChildren(...bk.sessions.map((s,k)=>{ const done=bk.log.find(l=>l.i===k);
+    return h("div",{class:"bk-s"+(k<i?" done":k===i?" cur":"")},h("span",{class:"n"},k<i?"✓":String(k+1)),
+      h("div",{class:"grow"},h("div",{},s.topics.map(tp=>tp.t).join(" · ")),
+        h("span",{class:"chip "+turnOf(k)},(turnOf(k)==="kuyov"?"🤵 ":"👰 ")+(byRole(turnOf(k))?.name||ROLE[turnOf(k)])+(done&&done.at?" · "+done.at:""))),
+      partsOf(done).length?h("button",{class:"play",type:"button",onclick:()=>playVoice(k,0)},"▶ "+(partsOf(done).length>1?partsOf(done).length+" qism · ":"")+mmss(sumDur(partsOf(done)))):"");
+  }));
+}
+const BOOKS=[
+  ["💞","Baxtiyor oila","Nikohdan taloqqacha - oila haqida eng to'liq qo'llanma. Hozir birga o'qiyapmiz.","oila"],
+  ["📗","Hadis va hayot","Ko'p jildli hadislar sharhi: oila, odob, muomala, ibodat - har kuni bir hadis o'qishga juda mos.","din"],
+  ["📖","Tafsiri Hilol","Qur'on tafsiri. Oila oyatlarini (Niso, Nur, Rum suralari) birga o'qib, tafsirini muhokama qiling.","din"],
+  ["⚖️","Kifoya","Hanafiy fiqhi: ibodat, nikoh va oila hukmlari - savol tug'ilganda qarab turish uchun.","oila"],
+  ["🌿","Ruhiy tarbiya","Nafs tarbiyasi, sabr, kechirimlilik - er-xotin munosabatini ichdan go'zallashtiradi.","axloq"],
+  ["🤲","Al-Adab al-mufrad sharhi","Imom Buxoriyning odob hadislari sharhi: ota-ona, qo'shni, oila odobi.","axloq"],
+  ["🕋","Iymon","Iymon asoslari - farzandlarimizga ham o'rgatadigan poydevor.","din"],
+  ["🛡","Sunniy aqidalar","Ahli sunna val jamoa aqidasi - to'g'ri e'tiqodni mustahkamlash uchun.","din"],
+  ["🤝","Vasatiya - hayot yo'li","O'rtacha, mo'tadil yo'l: dinda ham, oilada ham haddan oshmaslik.","axloq"],
+  ["🧭","Ixtiloflar: sabablar va yechimlar","Kelishmovchiliklarning sabablari va hal qilish yo'llari.","axloq"]];
+function renderBooks(){ const nb=(S.settings||{}).nextBook;
+  $("k-books").replaceChildren(...BOOKS.map(([ic,t,d,tag])=>h("div",{class:"bk-s"},h("span",{style:"font-size:22px"},ic),
+    h("div",{class:"grow"},h("b",{},t),h("div",{class:"small muted"},d)),
+    t==="Baxtiyor oila"?h("span",{class:"chip ikkalamiz"},"o'qiyapmiz"):
+    h("button",{type:"button","aria-label":"Keyingi kitob",style:"border:0;background:none;font-size:22px;cursor:pointer;opacity:"+(nb===t?1:.35),
+      onclick:()=>act("settings",{data:{...S.settings,nextBook:nb===t?"":t}},nb===t?"Tanlov olib tashlandi":"⭐ Keyingi kitobimiz: "+t)},"⭐"))));
+}
+/* ---- voice: record in the app, Telegram stores it, play back here ---- */
+let rec={st:"idle"}, recDirty=false; const voiceCache={};
+const partsOf=e=>!e?[]:e.parts||(e.fid?[{fid:e.fid,mime:e.mime,dur:e.dur}]:[]);
+const sumDur=ps=>ps.reduce((a,p)=>a+(p.dur||0),0);
+function partBtns(k,ps){ return h("div",{style:"display:flex;flex-wrap:wrap;gap:6px"},...ps.map((p,j)=>h("button",{class:"play",type:"button",onclick:()=>playVoice(k,j)},"▶ "+(ps.length>1?(j+1)+"-qism · ":"")+mmss(p.dur||0)))); }
+const mmss=s=>{ s=Math.max(0,Math.round(s)); return String(Math.floor(s/60)).padStart(2,"0")+":"+String(s%60).padStart(2,"0"); };
+const confirmDel=()=>{ if(confirmDel.armed){ confirmDel.armed=false; return true; } confirmDel.armed=true; toast("O'chirish uchun yana bir marta bosing"); setTimeout(()=>confirmDel.armed=false,4000); return false; };
+const confirmTg=()=>{ if(confirmTg.armed){ confirmTg.armed=false; return true; } confirmTg.armed=true; toast("Telegramda yuborgan bo'lsangiz, yana bir marta bosing"); setTimeout(()=>confirmTg.armed=false,4000); return false; };
+function recRefresh(){ recDirty=true; renderBook(); }
+function pickMime(){ if(!window.MediaRecorder) return null;
+  for(const m of ["audio/mp4","audio/ogg;codecs=opus","audio/webm;codecs=opus","audio/webm"]) if(MediaRecorder.isTypeSupported&&MediaRecorder.isTypeSupported(m)) return m; return ""; }
+async function recStart(){
+  const mime=pickMime(); if(mime===null){ toast("Bu telefonda ovoz yozib bo'lmaydi - Telegramda yuboring"); return; }
+  let stream; try{ stream=await navigator.mediaDevices.getUserMedia({audio:true}); }
+  catch(e){ toast("Mikrofonga ruxsat bering (Telegram sozlamalari → Mikrofon)"); return; }
+  const mr=new MediaRecorder(stream,mime?{mimeType:mime,audioBitsPerSecond:32000}:{audioBitsPerSecond:32000});
+  rec={st:"rec",mr,stream,chunks:[],t0:Date.now(),mime:mr.mimeType||mime||"audio/webm"};
+  mr.ondataavailable=e=>{ if(e.data&&e.data.size) rec.chunks.push(e.data); };
+  mr.onstop=()=>{ stream.getTracks().forEach(t=>t.stop()); clearInterval(rec.tick);
+    const blob=new Blob(rec.chunks,{type:rec.mime}); rec={...rec,st:"ready",blob,url:URL.createObjectURL(blob),dur:(Date.now()-rec.t0)/1000}; haptic("ok"); recRefresh(); };
+  mr.start(1000); haptic();
+  rec.tick=setInterval(()=>{ const el=$("rec-tm"); const s=(Date.now()-rec.t0)/1000; if(el) el.textContent=mmss(s); if(s>=900) recStop(); },500);
+  recRefresh();
+}
+function recStop(){ if(rec.mr&&rec.mr.state!=="inactive") rec.mr.stop(); }
+function recReset(){ if(rec.url) URL.revokeObjectURL(rec.url); rec={st:"idle"}; recRefresh(); }
+async function recSend(i,oName){
+  if(rec.blob.size>14e6){ toast("Juda uzun - 15 daqiqadan qisqaroq yozing"); return; }
+  const b64=await new Promise(r=>{ const fr=new FileReader(); fr.onload=()=>r(String(fr.result).split(",")[1]); fr.readAsDataURL(rec.blob); });
+  const dur=rec.dur, mime=rec.mime; rec={...rec,st:"sending"}; recRefresh();
+  haptic(); const j=await api("book",{action:"voice",i,data:b64,mime,dur});
+  if(j&&j.ok){ if(rec.url) URL.revokeObjectURL(rec.url); rec={st:"idle"}; apply(j); recDirty=true; renderBook(); toast((j.book.cur||[]).length+"-qism saqlandi ✓ Davom eting yoki suhbatni tugating"); haptic("ok"); }
+  else { rec={...rec,st:"ready"}; recRefresh(); toast("Yuborilmadi: "+((j&&j.message)||"internet")+". Qayta urinib ko'ring"); }
+}
+function recPanel(i,oName){
+  if(rec.st==="rec") return h("div",{class:"rec"},h("div",{class:"tm"},h("span",{class:"dot"}),h("span",{id:"rec-tm"},mmss((Date.now()-rec.t0)/1000))),
+    h("div",{class:"small muted"},"Gapiring… mavzularni o'z so'zlaringiz bilan aytib bering"),
+    h("button",{class:"btn block",type:"button",onclick:recStop},"⏹ To'xtatish"));
+  if(rec.st==="ready"||rec.st==="sending") return h("div",{class:"rec"},h("b",{},"🎧 Eshitib ko'ring ("+mmss(rec.dur)+")"),
+    h("audio",{controls:true,src:rec.url,style:"width:100%"}),
+    h("div",{class:"row2"},h("button",{class:"btn ghost",type:"button",disabled:rec.st==="sending",onclick:recReset},"🔁 Qayta yozish"),
+      h("button",{class:"btn",type:"button",disabled:rec.st==="sending",onclick:()=>recSend(i,oName)},rec.st==="sending"?"Saqlanmoqda…":"💾 "+((S.book.cur||[]).length+1)+"-qismni saqlash")));
+  const cur=S.book.cur||[];
+  return h("div",{class:"rec"},
+    cur.length?h("div",{style:"display:grid;gap:6px;width:100%;text-align:left"},h("b",{},"✅ Saqlangan qismlar ("+cur.length+" ta · "+mmss(sumDur(cur))+")"),partBtns(i,cur),
+      h("button",{type:"button",class:"small muted",style:"background:none;border:0;cursor:pointer;text-decoration:underline;justify-self:start;padding:0",onclick:()=>{ if(confirmDel()) act("book",{action:"delpart",i},"Oxirgi qism o'chirildi"); }},"🗑 Oxirgi qismni o'chirish")):"",
+    h("button",{class:cur.length?"btn ghost block":"btn block",type:"button",style:"font-size:17px;padding:16px",onclick:recStart},cur.length?"🎙 "+(cur.length+1)+"-qismni yozish":"🎙 Ovoz yozishni boshlash"),
+    cur.length?h("button",{class:"btn block",type:"button",style:"font-size:16px",onclick:()=>act("book",{action:"finish",i},"Suhbat tugadi! Endi navbat "+oName+"da ❤️")},"✅ Suhbatni tugatdim - navbatni "+oName+"ga berish"):"",
+    h("div",{class:"small muted"},cur.length?"Har bir qism "+oName+"ga darhol boradi. Hammasini aytib bo'lgach \"Suhbatni tugatdim\" ni bosing.":"Bir necha qismga bo'lib yozishingiz mumkin - har birini saqlab, davom etasiz. "+oName+" ilovada va bot chatida tinglaydi."));
+}
+async function playVoice(k,p){
+  p=p||0; const bk=S.book;
+  const e=k===bk.i?{by:turnOf(k),parts:bk.cur||[]}:bk.log.find(l=>l.i===k); const ps=partsOf(e); if(!ps[p]) return;
+  const box=$("k-player"), au=$("k-audio"), who=byRole(e.by)?.name||ROLE[e.by];
+  const label=(k+1)+"-suhbat"+(ps.length>1?" · "+(p+1)+"/"+ps.length+"-qism":"")+" · "+who;
+  box.hidden=false; $("k-player-t").textContent="⏳ Yuklanmoqda… "+label; box.scrollIntoView({behavior:"smooth",block:"center"});
+  try{
+    const key=ps[p].fid; let url=voiceCache[key];
+    if(!url){ const j=await api("audio",{i:k,p}); if(!j||!j.ok) throw new Error(j&&(j.message||j.error));
+      const blob=await (await fetch("data:"+j.mime+";base64,"+j.b64)).blob(); url=voiceCache[key]=URL.createObjectURL(blob); }
+    au.src=url; $("k-player-t").textContent="🎧 "+label+(ps[p].dur?" · "+mmss(ps[p].dur):"");
+    au.onended=()=>{ if(p+1<ps.length) playVoice(k,p+1); };
+    au.play().catch(()=>{});
+    if(e.by!==myRole()&&!e.heard&&bk.log[bk.log.length-1]===e) au.addEventListener("play",()=>act("book",{action:"heard"}),{once:true});
+  }catch(err){ $("k-player-t").textContent="Ovozni yuklab bo'lmadi. Bot chatidagi xabardan tinglang."; }
+}
+function undoBtn(){ if(!undoArmed){ undoArmed=true; haptic(); renderBook(); setTimeout(()=>{ undoArmed=false; renderBook(); },4000); return; }
+  undoArmed=false; act("book",{action:"undo"},"Bekor qilindi"); }
+
+/* ---------- ikkimiz: question, love notes, story ---------- */
+const myRole=()=>(S.people&&S.people[S.me]||{}).role;
+const otherP=()=>Object.entries(S.people||{}).find(([k])=>k!==String(S.me))?.[1];
+const roleIc=r=>r==="kelin"?"👰":"🤵";
+const nameOf=r=>(byRole(r)||{}).name||(r==="kelin"?"Kelin":"Kuyov");
+const fmtDay=d=>{ if(!d) return ""; const[y,m,dd]=d.split("-").map(Number); return dd+"-"+OYLAR[m-1]+", "+y; };
+const fmtTs=ms=>{ const d=new Date(ms||0); return d.getDate()+"-"+OYLAR[d.getMonth()]+" "+pad(d.getHours())+":"+pad(d.getMinutes()); };
+
+let ansEdit=null;   // {date,text} while editing one of my answers
+function renderBiz(){
+  const me=myRole(), o=otherP(), oName=o?o.name:"Sevgilingiz", t=S.today||{}, ans=S.answers||[];
+  const mine=ans.find(a=>a.date===t.date&&a.by===me), theirs=ans.find(a=>a.date===t.date&&a.by!==me);
+  $("q-text").textContent=t.q||""; $("h-q").textContent=t.q||"";
+  const bubble=a=>{
+    const mineA=a.by===me&&!a.hidden, who=h("span",{class:"who"},roleIc(a.by)+" "+nameOf(a.by)+(a.editedAt?" · ✏️ tahrirlangan":""));
+    if(mineA&&ansEdit&&ansEdit.date===a.date){
+      const ta=h("textarea",{maxlength:"500",rows:"3",oninput:()=>{ ansEdit.text=ta.value; }}); ta.value=ansEdit.text;
+      const f=h("form",{class:"addform"},ta,h("div",{class:"row"},
+        h("button",{class:"btn",type:"submit"},"💾 Saqlash"),
+        h("button",{class:"btn ghost",type:"button",onclick:()=>{ ansEdit=null; renderBiz(); }},"Bekor qilish")));
+      f.addEventListener("submit",async e=>{ e.preventDefault(); const text=ta.value.trim(); if(!text) return;
+        if(text===a.text){ ansEdit=null; renderBiz(); return; }
+        const d=a.date; ansEdit=null; await act("save",{coll:"answers",item:{text,date:d}},"Javob yangilandi ✓"); });
+      setTimeout(()=>ta.focus(),0);
+      return h("div",{class:"ans "+a.by},who,f);
+    }
+    return h("div",{class:"ans "+a.by},who,h("span",{style:"white-space:pre-wrap"},a.text),
+      mineA?h("button",{type:"button",class:"ansedit",onclick:()=>{ ansEdit={date:a.date,text:a.text}; renderBiz(); }},"✏️ Tahrirlash"):null);
+  };
+  const box=[];
+  if(mine) box.push(bubble(mine));
+  if(theirs&&!theirs.hidden) box.push(bubble(theirs));
+  else if(theirs&&theirs.hidden) box.push(h("div",{class:"secret"},"🔒 "+oName+" javob berdi! Ko'rish uchun siz ham javob bering 😉"));
+  else if(mine) box.push(h("div",{class:"secret"},"⏳ "+oName+"ning javobini kutyapmiz…"));
+  $("q-answers").replaceChildren(...box);
+  $("f-ans").hidden=!!mine;
+  const missed=S.missed||[];
+  const stk=S.streak||{cur:0,best:0};
+  $("q-streak").hidden=!stk.cur; $("q-streak").textContent="🔥 "+stk.cur+" kun"+(stk.best>stk.cur?" · rekord "+stk.best:"");
+  $("h-q-st").textContent=(stk.cur?"🔥 "+stk.cur+" kun ketma-ket · ":"")+(!mine?(theirs?"🔒 "+oName+" javob berdi - endi siz! →":"Javob berish →"):(theirs&&!theirs.hidden?"🎉 Ikkalangiz javob berdingiz - ko'rish →":"✓ Javob berdingiz"))
+    +(missed.length?"  ⚠️ "+missed.length+" ta o'tkazib yuborilgan savol!":"");
+  // missed questions: answer them now
+  $("q-missed").hidden=!missed.length;
+  $("q-missed-list").replaceChildren(...missed.map(m=>{
+    const their=ans.find(a=>a.date===m.date&&a.by!==me);
+    const ta=h("textarea",{maxlength:"500",rows:"2",placeholder:"Javobingizni yozing…",required:""});
+    const f=h("form",{class:"addform"},ta,h("button",{class:"btn",type:"submit"},"Javob berish"));
+    f.addEventListener("submit",e=>{ e.preventDefault(); const text=ta.value.trim(); if(!text) return; act("save",{coll:"answers",item:{text,date:m.date}},"Javob saqlandi ✓"); });
+    return h("div",{class:"item",style:"display:grid;gap:6px"},h("div",{class:"muted small"},fmtDay(m.date)),h("b",{},m.q),
+      their?h("div",{class:"secret"},"🔒 "+oName+" javob bergan! Ko'rish uchun siz ham javob bering 😉"):null,f);
+  }));
+  // old questions (both answered, not today)
+  const days={}; ans.filter(a=>a.date!==t.date&&!a.hidden).forEach(a=>{ (days[a.date]=days[a.date]||{q:a.q,list:[]}).list.push(a); });
+  const oldKeys=Object.keys(days).sort().reverse().slice(0,30);
+  $("q-old").hidden=!oldKeys.length;
+  $("q-old-list").replaceChildren(...oldKeys.map(d=>h("div",{class:"item",style:"display:grid;gap:6px"},h("div",{class:"muted small"},fmtDay(d)),h("b",{},days[d].q),...days[d].list.map(bubble))));
+
+  // love notes
+  $("n-text").placeholder=oName+"ga xat yozing… bot uni darhol yetkazadi 💌";
+  const notes=(S.notes||[]).slice().sort((a,b)=>(b.createdAt||0)-(a.createdAt||0)).slice(0,50);
+  $("n-list").replaceChildren(...(notes.length?notes.map(n=>{ const m=n.by===me;
+    return h("div",{class:"note "+(n.by||"kuyov")+(m?" mine":"")},h("span",{},n.text),
+      h("div",{class:"meta"},h("span",{},roleIc(n.by)+" "+nameOf(n.by)+" · "+fmtTs(n.createdAt)),m?delBtn(()=>act("delete",{coll:"notes",id:n.id})):null)); })
+    :[h("div",{class:"empty"},"Birinchi sevgi xatini siz yozing 💕")]));
+  const lastIn=(S.notes||[]).filter(n=>n.by!==me).sort((a,b)=>(b.createdAt||0)-(a.createdAt||0))[0];
+  const hn=$("h-note"); hn.hidden=!lastIn;
+  if(lastIn) hn.replaceChildren(h("div",{class:"small muted",style:"font-weight:800"},"💌 "+nameOf(lastIn.by).toUpperCase()+"DAN XAT"),h("div",{style:"overflow-wrap:anywhere"},lastIn.text.length>120?lastIn.text.slice(0,120)+"…":lastIn.text),h("div",{class:"small muted"},fmtTs(lastIn.createdAt)));
+
+  // story timeline
+  const story=(S.story||[]).slice().sort((a,b)=>(a.date||"").localeCompare(b.date||"")||((a.createdAt||0)-(b.createdAt||0)));
+  $("s-list").replaceChildren(...(story.length?story.map(m=>h("div",{class:"moment"},h("div",{class:"dot"},m.emoji||"💕"),
+    h("div",{style:"min-width:0;overflow-wrap:anywhere"},h("div",{class:"d"},fmtDay(m.date)),h("b",{},m.title),m.text?h("div",{class:"muted",style:"white-space:pre-wrap"},m.text):null,
+      m.photo?h("img",{src:m.photo,alt:m.title||"",loading:"lazy"}):null, h("div",{},delBtn(()=>act("delete",{coll:"story",id:m.id}))))))
+    :[h("div",{class:"empty"},"Hikoyangizni birinchi uchrashuvdan boshlang 💕")]));
+  if(!story.length) $("s-add").open=true;
+}
+$("f-ans").addEventListener("submit",e=>{ e.preventDefault(); const text=$("q-input").value.trim(); if(!text) return; $("q-input").value=""; act("save",{coll:"answers",item:{text}},"Javob saqlandi ✓"); });
+$("f-note").addEventListener("submit",e=>{ e.preventDefault(); const text=$("n-text").value.trim(); if(!text) return; $("n-text").value=""; act("save",{coll:"notes",item:{text}},"Xat yuborildi 💌"); });
+
+/* ---------- Qur'on: 30-pora, random ayah -> continue with the next one ---------- */
+let Q=null, qLoading=false, qz=null, qAudio=null, kTab=(()=>{ try{ return localStorage.getItem("kTab")||"quran"; }catch(e){ return "quran"; } })();
+const qOpen={};   // challenge id -> revealed?
+function setKTab(k){ kTab=k; try{ localStorage.setItem("kTab",k); }catch(e){}
+  $("k-quran").hidden=k!=="quran"; $("k-oila").hidden=k!=="oila";
+  if(k!=="quran"){ $("q-audio").pause(); $("q-player").hidden=true; }
+  $("k-seg").querySelectorAll("button").forEach(b=>b.setAttribute("aria-pressed",String(b.dataset.k===k))); }
+$("k-seg").addEventListener("click",e=>{ const b=e.target.closest("button"); if(b){ haptic(); setKTab(b.dataset.k); } });
+setKTab(kTab);
+async function loadQ(){ if(Q||qLoading) return; qLoading=true;
+  try{ Q=await fetch("quran30.json?v=2").then(r=>r.json()); } catch(e){ toast("Qur'on matnini yuklab bo'lmadi"); }
+  qLoading=false; renderQuran(); }
+const AR=n=>String(n).replace(/\d/g,d=>"٠١٢٣٤٥٦٧٨٩"[d]);
+function tajweed(raw){ const out=[], re=/\[([a-z])(?::\d+)?\[([^\]]*)\]/g; let last=0, m;
+  while((m=re.exec(raw))){ if(m.index>last) out.push(raw.slice(last,m.index)); out.push(h("span",{class:"tj-"+m[1]},m[2])); last=re.lastIndex; }
+  if(last<raw.length) out.push(raw.slice(last)); return out; }
+const qName=s=>(Q&&Q.names[s])||String(s);
+const qSel=()=>{ const v=(S.settings||{}).quranSur; return v?v.split(",").map(Number).filter(Boolean):[...Array(37)].map((_,i)=>78+i); };
+const qIdx=(s,a)=>Q.ayat.findIndex(x=>x[0]===s&&x[1]===a);
+// Fair rotation: every chosen surah comes once before any repeats (shuffle bag), and recently seen ayahs are skipped.
+const lsGet=(k,d)=>{ try{ return JSON.parse(localStorage.getItem(k))||d; }catch(e){ return d; } };
+const lsSet=(k,v)=>{ try{ localStorage.setItem(k,JSON.stringify(v)); }catch(e){} };
+function qPick(){ const A=Q.ayat, sel=qSel().filter(n=>A.some((x,i)=>x[0]===n&&A[i+1]&&A[i+1][0]===n)); if(!sel.length) return null;
+  let bag=lsGet("qBag",[]).filter(n=>sel.includes(n));
+  if(!bag.length){ bag=sel.slice(); for(let k=bag.length-1;k>0;k--){ const j=Math.floor(Math.random()*(k+1)); [bag[k],bag[j]]=[bag[j],bag[k]]; }
+    const last=qz&&A[qz.i][0]; if(bag.length>1&&bag[0]===last) bag.push(bag.shift()); }
+  const s=bag.shift(); lsSet("qBag",bag);
+  const cand=A.map((x,i)=>i).filter(i=>A[i][0]===s&&A[i+1]&&A[i+1][0]===s);
+  const seen=lsGet("qSeen",[]), fresh=cand.filter(i=>!seen.includes(i)), from=fresh.length?fresh:cand;
+  const i=from[Math.floor(Math.random()*from.length)];
+  lsSet("qSeen",[...seen.filter(x=>x!==i),i].slice(-1000));
+  return {i,shown:false,opts:qOpts(s),picked:0,suraOk:null}; }
+// 4 surah choices (a-d): the right one + 3 others (prefer the chosen surahs)
+function qOpts(right){ const sel=qSel().filter(n=>n!==right), all=Object.keys(Q.names).map(Number).filter(n=>n!==right);
+  const pool=(sel.length>=3?sel:all).slice(), out=[right];
+  while(out.length<4&&pool.length){ out.push(pool.splice(Math.floor(Math.random()*pool.length),1)[0]); }
+  for(let k=out.length-1;k>0;k--){ const j=Math.floor(Math.random()*(k+1)); [out[k],out[j]]=[out[j],out[k]]; } return out; }
+function suraQuiz(i,st,onPick){ const right=Q.ayat[i][0], x=Q.ayat[i];
+  return h("div",{style:"display:grid;gap:8px"},
+    h("div",{class:"qask"},"❓ Bu qaysi sura?"),
+    h("div",{class:"qopts"},...st.opts.map((n,k)=>h("button",{type:"button",disabled:!!st.picked,
+      class:"qopt"+(st.picked?(n===right?" ok":n===st.picked?" bad":""):""),
+      onclick:()=>{ if(st.picked) return; st.picked=n; haptic(n===right?"ok":""); onPick(n===right); renderQuran(); }},
+      h("span",{class:"l"},"abcd"[k]),Q.names[n]))),
+    st.picked?h("div",{style:"text-align:center;font-weight:800"},(st.picked===right?"✅ To'g'ri! ":"❌ Bu ")+qName(right)+" surasi, "+x[1]+"-oyat"+(st.picked===right?"":" edi")):null); }
+// Visible <audio> player (Telegram blocks hidden Audio() on some phones). Alafasy; backup source everyayah.com.
+const qa=$("q-audio"); let qaSrcs=[], qaTry=0;
+function qaLoad(){ qa.src=qaSrcs[qaTry]; qa.load(); const p=qa.play(); if(p&&p.catch) p.catch(()=>{}); }
+qa.addEventListener("error",()=>{ if(qaTry<qaSrcs.length-1){ qaTry++; qaLoad(); } else toast("Audio yuklanmadi - internetni tekshiring"); });
+$("q-player-x").addEventListener("click",()=>{ qa.pause(); $("q-player").hidden=true; });
+function qPlay(i,hide){ const x=Q.ayat[i], pad3=n=>String(n).padStart(3,"0");
+  qaSrcs=["https://cdn.islamic.network/quran/audio/128/ar.alafasy/"+x[2]+".mp3","https://everyayah.com/data/Alafasy_128kbps/"+pad3(x[0])+pad3(x[1])+".mp3"]; qaTry=0;
+  $("q-player-t").textContent=hide?"🔊 Tinglash · Mishary Alafasy":"🔊 "+qName(x[0])+" · "+x[1]+"-oyat · Mishary Alafasy";
+  $("q-player").hidden=false; haptic(); qaLoad(); }
+function ayahBox(i,label,hide){ const x=Q.ayat[i];
+  return h("div",{style:"display:grid;gap:8px"},
+    h("div",{class:"mhead"},h("b",{},hide?"🔒 Sura nomi yashirin":(label||(qName(x[0])+" surasi · "+x[1]+"-oyat"))),h("button",{class:"qplay",type:"button",onclick:()=>qPlay(i,hide)},"🔊 Tinglash")),
+    h("div",{class:"mushaf"},h("div",{class:"in"},
+      h("div",{class:"band"},h("span",{class:"o"},"۞"),hide?"سُورَةُ ؟":((Q.ar&&Q.ar[x[0]])||qName(x[0])),h("span",{class:"o"},"۞")),
+      h("div",{class:"txt"},...tajweed(x[3]),h("span",{class:"end"}," ﴿"+(hide?"؟":AR(x[1]))+"﴾"))))); }
+function renderQuran(){
+  const box=$("k-quran"); if(!box) return;
+  if(!Q){ box.replaceChildren(h("div",{class:"card empty"},"🕋 Qur'on matni yuklanmoqda…")); loadQ(); return; }
+  const me=myRole(), other=me==="kelin"?"kuyov":"kelin", qs=S.quran||[], st=qs.find(x=>x.id==="stats")||{};
+  const chs=qs.filter(x=>x.kind==="ch").sort((a,b)=>b.at-a.at);
+  const RD=Object.assign({n:1,kuyov:{q:0,p:0},kelin:{q:0,p:0},wins:{},hist:[]},qs.find(x=>x.id==="round")||{}), lastR=(RD.hist||[])[0];
+  const myDone=RD[me].q>=10;
+  const parts=[h("div",{class:"qhero"},
+    h("div",{class:"orn"},"✦ ۞ ✦"),
+    h("div",{class:"ar"},"ٱلْقُرْءَانُ ٱلْكَرِيمُ"),
+    h("div",{class:"sub"},"30-pora · Amma juzi"),
+    h("div",{class:"hint"},"Surani toping va keyingi oyatni yoddan davom ettiring"),
+    h("div",{class:"qround"},"🏆 "+RD.n+"-raund · 10 savol · har savolga 2 ball"),
+    h("div",{class:"qscore"},...[me,other].map(r=>h("div",{},h("div",{class:"n"},roleIc(r)+" "+(r===me?"Siz":nameOf(r))),
+      h("div",{style:"font-size:13px"},"Savol: ",h("b",{},Math.min(RD[r].q,10)+"/10")),
+      h("div",{style:"font-size:13px"},"Ball: ",h("b",{},RD[r].p+"/20")),
+      h("div",{class:"qbar"},h("i",{style:"width:"+(RD[r].q*10)+"%"}))))),
+    h("div",{class:"hint",style:"margin-top:10px"},"Umumiy g'alabalar: 🤵 "+(RD.wins.kuyov||0)+" - "+(RD.wins.kelin||0)+" 👰"+(RD.wins.draw?" · durang "+RD.wins.draw:"")),
+    lastR?h("div",{class:"hint"},"Oxirgi raund ("+lastR.n+"): 🤵 "+lastR.kuyov+" - "+lastR.kelin+" 👰 · "+(lastR.w==="draw"?"durang 🤝":"g'olib "+nameOf(lastR.w)+" 🥇")):null)];
+  // incoming challenges from the partner
+  chs.filter(c=>c.from!==me&&c.status==="open").forEach(c=>{ const i=qIdx(c.s,c.a); if(i<0||!Q.ayat[i+1]) return;
+    const cs=qOpen[c.id]||(qOpen[c.id]={opts:qOpts(c.s),picked:0,shown:false,suraOk:null});
+    parts.push(h("div",{class:"qbox hot"},
+      h("div",{class:"qribbon"},"📖 "+nameOf(c.from)+" sizga savol berdi"),
+      h("div",{class:"small muted",style:"text-align:center;font-weight:700"},"1) Surani toping  2) Keyingi oyatni yoddan o'qing"),
+      ayahBox(i,null,!cs.picked),
+      suraQuiz(i,cs,ok=>{ cs.suraOk=ok; }),
+      !cs.picked?null:cs.shown?h("div",{style:"display:grid;gap:10px"},ayahBox(i+1,"✨ To'g'ri javob - keyingi oyat"),
+        h("div",{class:"qrow"},h("button",{class:"qbtn",type:"button",onclick:()=>act("quran",{act:"answer",id:c.id,ok:true,suraOk:cs.suraOk},"✅ MashaAlloh!")},"✅ Bildim"),
+          h("button",{class:"qbtn line",type:"button",onclick:()=>act("quran",{act:"answer",id:c.id,ok:false,suraOk:cs.suraOk},"Keyingi safar albatta 🤲")},"❌ Bilmadim")))
+      :h("button",{class:"qbtn gold block",type:"button",onclick:()=>{ cs.shown=true; haptic(); renderQuran(); }},"👁 Keyingi oyatni o'qib bo'ldim - javobni ko'rsat")));
+  });
+  // practice
+  if(!qz) qz=qPick();
+  if(!qz) parts.push(h("div",{class:"card empty"},"Pastdan kamida bitta sura tanlang 👇"));
+  else parts.push(h("div",{class:"qbox"},
+    h("h3",{},myDone?"🎲 Erkin mashq (hisobga olinmaydi)":"🎯 "+RD.n+"-raund · "+(RD[me].q+1)+"-savol / 10"),
+    myDone?h("div",{class:"secret"},"✅ Siz raundni tugatdingiz: "+RD[me].p+"/20 ball. "+nameOf(other)+" hali "+RD[other].q+"/10 da - u tugatgach g'olib aniqlanadi."):null,
+    ayahBox(qz.i,null,!qz.picked),
+    suraQuiz(qz.i,qz,ok=>{ qz.suraOk=ok; }),
+    !qz.picked?null:qz.shown?h("div",{style:"display:grid;gap:10px"},ayahBox(qz.i+1,"✨ Keyingi oyat"),
+      h("div",{class:"qrow"},h("button",{class:"qbtn",type:"button",onclick:()=>{ act("quran",{act:"practice",ok:true,suraOk:qz.suraOk},myDone?null:"+"+(1+(qz.suraOk?1:0))+" ball ✅"); qz=qPick(); renderQuran(); }},"✅ Bildim"),
+        h("button",{class:"qbtn line",type:"button",onclick:()=>{ act("quran",{act:"practice",ok:false,suraOk:qz.suraOk},myDone?null:(qz.suraOk?"+1 ball (sura)":"0 ball")); qz=qPick(); renderQuran(); }},"❌ Bilmadim")))
+    :h("button",{class:"qbtn gold block",type:"button",onclick:()=>{ qz.shown=true; haptic(); renderQuran(); }},"👁 Keyingi oyatni ko'rsatish"),
+    h("div",{class:myDone?"qrow":""},
+      myDone?h("button",{class:"qbtn line",type:"button",onclick:()=>{ qz=qPick(); haptic(); renderQuran(); }},"🔀 Boshqa oyat"):null,
+      h("button",{class:"qbtn line",type:"button",onclick:()=>{ const x=Q.ayat[qz.i]; act("quran",{act:"challenge",s:x[0],a:x[1],name:qName(x[0])},"📖 "+nameOf(other)+"ga yuborildi"); qz=qPick(); }},"💑 "+nameOf(other)+"ga savol"))));
+  // my sent challenges
+  const sent=chs.filter(c=>c.from===me).slice(0,8);
+  if(sent.length) parts.push(h("details",{class:"card"},h("summary",{style:"font-weight:800;cursor:pointer"},"📤 Yuborgan savollarim"),
+    h("div",{style:"margin-top:8px"},...sent.map(c=>h("div",{class:"item"},h("span",{style:"font-size:18px"},c.status==="ok"?"✅":c.status==="fail"?"❌":"⏳"),
+      h("span",{class:"grow"},qName(c.s)+" "+c.a+"-oyat"+(c.suraOk===true?" · sura ✅":c.suraOk===false?" · sura ❌":"")),h("span",{class:"small muted"},c.status==="open"?"kutilmoqda":fmtTs(c.doneAt)))))));
+  // surah choice (shared)
+  const sel=new Set(qSel());
+  const save=list=>act("settings",{data:{...S.settings,quranSur:list.sort((a,b)=>a-b).join(",")}},"Saqlandi ✓");
+  parts.push(h("details",{class:"card"},h("summary",{style:"font-weight:800;cursor:pointer"},"📋 Qaysi suralardan? ("+sel.size+"/37)"),
+    h("div",{class:"small muted",style:"margin:8px 0"},"Yod olgan suralaringizni tanlang - savollar faqat shulardan chiqadi."),
+    h("div",{class:"chips"},...Object.keys(Q.names).map(Number).map(n=>h("button",{type:"button","aria-pressed":String(sel.has(n)),
+      onclick:()=>{ const s2=new Set(sel); s2.has(n)?s2.delete(n):s2.add(n); if(!s2.size){ toast("Kamida bitta sura kerak"); return; } qz=null; save([...s2]); }},n+". "+Q.names[n]))),
+    h("div",{class:"row",style:"margin-top:10px"},h("button",{class:"btn ghost",type:"button",style:"flex:1",onclick:()=>{ qz=null; save(Object.keys(Q.names).map(Number)); }},"Hammasi"))));
+  parts.push(h("details",{class:"card"},h("summary",{style:"font-weight:800;cursor:pointer"},"🎨 Tajvid ranglari"),
+    h("div",{class:"legend",style:"margin-top:8px"},...[["#8E0000","Lozim madd - 6 harakat"],["#E3121B","Vojib madd - 4-5 harakat"],["#F06A00","Joiz madd - 2, 4 yoki 5 harakat"],["#C08A00","Tabiiy madd - 2 harakat"],
+      ["#14964A","G'unna, ixfo, iqlob, g'unnali idg'om"],["#1F6FD1","Qalqala"],["#9A9A9A","O'qilmaydigan harflar (hamzai vasl, lomi shamsiya)"]].map(([c,t])=>h("div",{},h("i",{style:"background:"+c}),t))),
+    h("div",{class:"small muted",style:"margin-top:8px"},"Misr tajvid mushafiga yaqin ranglar. Qiroat: Mishary Alafasy.")));
+  box.replaceChildren(...parts);
+}
+
+/* ---------- xotira: mood, photo of the day, wishes ---------- */
+const MOODS=[["😍","Juda baxtli"],["😊","Yaxshi"],["😐","O'rtacha"],["🥰","Sog'indim"],["😴","Charchagan"],["😔","Xafa"],["😤","Asabiy"],["🤒","Kasal"]];
+const HQ=["Ya","Du","Se","Ch","Pa","Ju","Sh"];
+const shiftDay=(d,k)=>{ const t=new Date(d+"T00:00:00Z"); t.setUTCDate(t.getUTCDate()+k); return t.toISOString().slice(0,10); };
+const photoCache={};
+function renderXotira(){
+  const me=myRole(), other=me==="kelin"?"kuyov":"kelin", today=(S.today||{}).date; if(!today) return;
+  // mood picker + week
+  const moods=S.moods||[], myToday=moods.find(m=>m.date===today&&m.by===me);
+  $("m-pick").replaceChildren(...MOODS.map(([e,l])=>h("button",{type:"button","aria-pressed":String(!!myToday&&myToday.mood===e),
+    onclick:()=>act("save",{coll:"moods",item:{mood:e,text:$("m-text").value.trim()}},e+" Kayfiyat saqlandi")},h("span",{class:"e"},e),l)));
+  if(myToday&&document.activeElement!==$("m-text")&&!$("m-text").value) $("m-text").value=myToday.text||"";
+  const days=[...Array(7)].map((_,i)=>shiftDay(today,i-6));
+  const cell=(r,d)=>{ const m=moods.find(x=>x.date===d&&x.by===r); return h("span",{class:"e",title:m&&m.text?m.text:""},m?m.mood:"·"); };
+  $("m-week").replaceChildren(h("span"),...days.map(d=>h("span",{class:d===today?"today":"muted"},d===today?"Bugun":HQ[new Date(d+"T12:00:00Z").getUTCDay()])),
+    h("span",{class:"lbl"},roleIc(me)+" Siz"),...days.map(d=>cell(me,d)),
+    h("span",{class:"lbl"},roleIc(other)+" "+nameOf(other)),...days.map(d=>cell(other,d)));
+  const otherToday=moods.find(m=>m.date===today&&m.by===other);
+  if(otherToday&&otherToday.text) $("m-week").append(h("div",{class:"muted small",style:"grid-column:1/-1;text-align:left;margin-top:4px"},otherToday.mood+" "+nameOf(other)+": «"+otherToday.text+"»"));
+  // photo of the day
+  const photos=S.photos||[], myPh=photos.find(p=>p.date===today&&p.by===me);
+  // home: today's mandatory tasks
+  const ansDone=(S.answers||[]).some(a=>a.date===today&&a.by===me);
+  const todo=[[ansDone,"❓ Kunlik savolga javob","biz"]];
+  const bonus=[[!!myToday,"😊 Kayfiyat","biz"]];
+  // "Sog'indim": partner must reply with a photo or a Telegram video message
+  const owed=moods.filter(m=>m.by===other&&m.miss&&!m.miss.done).sort((a,b)=>b.miss.at-a.miss.at)[0];
+  const mineMiss=moods.filter(m=>m.by===me&&m.miss&&(m.date===today||!m.miss.done)).sort((a,b)=>b.miss.at-a.miss.at)[0];
+  if(owed) bonus.unshift([false,"🥰 Sog'inchga javob","home"]);
+  const hm=$("h-miss");
+  if(owed){ hm.hidden=false;
+    hm.replaceChildren(h("div",{style:"font-weight:800;color:#d6336c;font-size:17px"},"🥰 "+nameOf(other).toUpperCase()+" SIZNI SOG'INDI!"),
+      owed.text?h("div",{class:"muted"},"«"+owed.text+"»"):null,
+      h("div",{class:"small",style:"font-weight:700"},"💕 Javob qaytaring:"),
+      h("button",{class:"btn block",type:"button",onclick:()=>{ haptic(); $("miss-file").click(); }},"📸 Surat yuborish"),
+      h("button",{class:"btn ghost block",type:"button",onclick:()=>{ if(!confirmTg()) return; act("missReply",{kind:"tg"},"🎥 Rahmat! Xabar berildi"); }},"🎥 Telegramda video xabar yubordim"));
+  } else if(mineMiss){ hm.hidden=false; const d=mineMiss.miss;
+    hm.replaceChildren(h("div",{style:"font-weight:800;color:#d6336c"},"🥰 Siz "+nameOf(other)+"ni sog'indingiz"),
+      !d.done?h("div",{class:"secret"},"⏳ "+nameOf(other)+"ning javobini kutyapmiz…"):
+      d.done==="tg"?h("div",{style:"font-weight:700"},"🎥 "+nameOf(other)+" sizga Telegramda video xabar yubordi - chatni oching!"):
+      h("div",{style:"display:grid;gap:6px"},h("div",{style:"font-weight:700"},"📸 "+nameOf(other)+" sizga surat yubordi:"),
+        h("button",{class:"pic",type:"button",style:"max-width:220px",onclick:()=>openPhoto({id:"miss-"+mineMiss.id,thumb:d.thumb,by:other,date:mineMiss.date,text:"🥰"})},h("img",{src:d.thumb||"",alt:"Surat"}))));
+  } else hm.hidden=true;
+  const left=todo.filter(t=>!t[0]).length, stc=(S.streak&&S.streak.cur)||0;
+  const row=([ok,label,go],soft)=>h("button",{type:"button",class:"item",style:"border:0;background:none;font:inherit;color:inherit;cursor:pointer;text-align:left;padding:6px 0",
+      onclick:()=>{ haptic(); show(go); }},h("span",{style:"font-size:18px"},ok?"✅":soft?"✨":"⭕"),h("span",{class:"grow",style:ok?"text-decoration:line-through;color:var(--muted)":soft?"":"font-weight:700"},label),ok?null:h("b",{style:"color:var(--accent)"},"→"));
+  $("h-todo").style.border=left?"2px solid var(--accent)":"";
+  $("h-todo").replaceChildren(
+    h("div",{class:"small",style:"font-weight:800;color:var(--accent)"},left?"🔥 BUGUNGI SAVOL · "+(stc?"seriya "+stc+" kun - davom ettiring!":"yangi seriya boshlang!"):"✅ BUGUNGI SAVOL BAJARILDI"+(stc?" · 🔥 "+stc+" kun":"")),
+    ...todo.map(t=>row(t,false)),
+    bonus.some(b=>!b[0])?h("div",{class:"small muted",style:"font-weight:700;margin-top:4px"},"✨ BONUS (ixtiyoriy)"):null,
+    ...bonus.filter(b=>!b[0]).map(b=>row(b,true)));
+  $("p-hint").textContent=myPh?"✓ Bugungi suratingiz yuklandi. Xohlasangiz, almashtirishingiz mumkin.":"Har kuni bitta surat - oylar o'tib chiroyli albom bo'ladi.";
+  $("p-go").textContent=myPh?"Almashtirish":"Yuklash 📸";
+  const byDay={}; photos.forEach(p=>(byDay[p.date]=byDay[p.date]||[]).push(p));
+  const keys=Object.keys(byDay).sort().reverse();
+  $("p-album").replaceChildren(...(keys.length?keys.map(d=>{ const list=byDay[d].sort((a,b)=>a.by==="kuyov"?-1:1);
+    return h("div",{class:"pday"},h("div",{class:"small muted",style:"font-weight:800"},d===today?"BUGUN":fmtDay(d)),
+      h("div",{class:"pics"},...list.map(p=>h("div",{style:"display:grid;gap:4px;min-width:0"},
+        h("button",{class:"pic",type:"button",onclick:()=>openPhoto(p)},p.thumb?h("img",{src:p.thumb,alt:p.text||"",loading:"lazy"}):"📷 Ko'rish",h("span",{class:"who"},roleIc(p.by))),
+        p.text?h("div",{class:"pcap"},p.text):null,
+        p.by===me?h("div",{},delBtn(()=>act("delete",{coll:"photos",id:p.id}))):null)))); })
+    :[h("div",{class:"empty"},"Birinchi suratni bugun yuklang 📸")]));
+  // wishes
+  const ws=(S.wishes||[]).slice().sort((a,b)=>(a.done-b.done)||((b.done?b.doneAt-a.doneAt:a.createdAt-b.createdAt)||0));
+  const done=ws.filter(w=>w.done).length;
+  $("w-count").textContent=ws.length?"✨ "+done+" / "+ws.length+" orzu amalga oshdi":"Birga qilmoqchi bo'lgan ishlaringizni yozing";
+  $("w-list").replaceChildren(...(ws.length?ws.map(w=>h("div",{class:"wish"+(w.done?" done":"")},
+    h("button",{class:"ck",type:"button","aria-label":w.done?"Bajarilmagan deb belgilash":"Bajarildi deb belgilash",
+      onclick:()=>act("save",{coll:"wishes",item:{id:w.id,text:w.text,emoji:w.emoji,done:!w.done}},w.done?"Qaytarildi":"🎉 Orzu amalga oshdi!")},w.done?"✓":""),
+    h("span",{style:"font-size:20px"},w.emoji||"⭐"),
+    h("div",{class:"t"},w.text,h("div",{class:"small muted"},roleIc(w.by)+" "+nameOf(w.by)+(w.done&&w.doneAt?" · ✓ "+fmtTs(w.doneAt):""))),
+    delBtn(()=>act("delete",{coll:"wishes",id:w.id}))))
+    :[h("div",{class:"empty"},"Hali orzu yo'q - birinchisini qo'shing ✨")]));
+}
+async function openPhoto(p){
+  const lb=$("lightbox"); $("lb-cap").textContent=(p.text||"")+" · "+roleIc(p.by)+" "+nameOf(p.by)+" · "+fmtDay(p.date);
+  $("lb-img").src=p.thumb||""; lb.hidden=false; haptic();
+  let full=photoCache[p.id];
+  if(!full){ const j=await api("photo",{id:p.id}); if(j&&j.ok&&j.photo&&/^data:image\//.test(j.photo)){ full=photoCache[p.id]=j.photo; } }
+  if(full&&!lb.hidden) $("lb-img").src=full; else if(!full&&!p.thumb) toast("Rasmni yuklab bo'lmadi");
+}
+$("miss-file").addEventListener("change",async()=>{ const f=$("miss-file").files[0]; if(!f) return;
+  toast("Yuklanmoqda…");
+  try{ const photo=await shrink(f), thumb=await shrink(f,260,11500);
+    if(!photo||!thumb){ toast("Rasmni o'qib bo'lmadi"); return; }
+    await act("missReply",{kind:"photo",photo,thumb},"📸 Surat yuborildi 🥰");
+  } catch(e){ toast("Rasmni o'qib bo'lmadi"); } finally{ $("miss-file").value=""; } });
+$("lightbox").addEventListener("click",()=>{ $("lightbox").hidden=true; $("lb-img").removeAttribute("src"); });
+$("f-photo").addEventListener("submit",async e=>{ e.preventDefault();
+  const f=$("p-file").files[0]; if(!f) return;
+  $("p-go").disabled=true; $("p-go").textContent="Yuklanmoqda…";
+  try{
+    const photo=await shrink(f), thumb=await shrink(f,260,11500);
+    if(!photo||!thumb){ toast("Rasmni o'qib bo'lmadi"); return; }
+    await act("save",{coll:"photos",item:{photo,thumb,text:$("p-text").value.trim()}},"📸 Surat saqlandi");
+    $("p-file").value=""; $("p-text").value="";
+  } catch(err){ toast("Rasmni o'qib bo'lmadi"); }
+  finally{ $("p-go").disabled=false; renderXotira(); }
+});
+$("f-wish").addEventListener("submit",e=>{ e.preventDefault(); const text=$("w-text").value.trim(); if(!text) return; $("w-text").value="";
+  act("save",{coll:"wishes",item:{text,emoji:$("w-emoji").value}},"✨ Orzu qo'shildi"); });
+
+// photo -> small JPEG that fits in one sheet cell
+async function shrink(file,max=720,limit=44000){
+  const url=URL.createObjectURL(file);
+  try{
+    const img=await new Promise((ok,no)=>{ const i=new Image(); i.onload=()=>ok(i); i.onerror=no; i.src=url; });
+    let s=Math.min(1,max/Math.max(img.naturalWidth,img.naturalHeight)); const c=document.createElement("canvas");
+    for(let k=0;k<8;k++){ c.width=Math.max(1,Math.round(img.naturalWidth*s)); c.height=Math.max(1,Math.round(img.naturalHeight*s));
+      c.getContext("2d").drawImage(img,0,0,c.width,c.height);
+      for(const q of [0.72,0.58,0.45]){ const d=c.toDataURL("image/jpeg",q); if(d.length<=limit) return d; }
+      s*=0.8; }
+    return null;
+  } finally { URL.revokeObjectURL(url); }
+}
+$("f-story").addEventListener("submit",async e=>{ e.preventDefault();
+  const title=$("st-title").value.trim(), date=$("st-date").value; if(!title||!date) return;
+  const f=$("st-photo").files[0]; let photo="";
+  $("st-go").disabled=true;
+  try{
+    if(f){ toast("Rasm tayyorlanmoqda…"); photo=await shrink(f)||""; if(!photo) toast("Rasm juda katta, rasmsiz saqlanadi"); }
+    await act("save",{coll:"story",item:{date,title,emoji:$("st-emoji").value,text:$("st-text").value.trim(),photo}},"Hikoyaga qo'shildi 📖");
+    $("st-title").value=""; $("st-text").value=""; $("st-photo").value=""; $("s-add").open=false;
+  } finally { $("st-go").disabled=false; }
+});
+
+/* ---------- games ---------- */
+const CHESS_START="rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq - 0 1";
+const GAMES=[
+  {id:"chess",ic:"♟️",name:"Shaxmat",sub:"Istalgan vaqtda, navbat bilan",two:true},
+  {id:"xo",ic:"❌⭕",name:"X-O",sub:"Tez o'yin: 3 tasini qatorga",two:true},
+  {id:"kim",ic:"🤔",name:"Kim ko'proq?",sub:"Bir-biringizni qanchalik bilasiz?",two:true},
+  {id:"bu",ic:"⚖️",name:"Bu yoki u?",sub:"Didlaringiz qanchalik mos?",two:true},
+  {id:"hj",ic:"🔥",name:"Haqiqat yoki jasorat",sub:"Yonma-yon o'tirganda o'ynang"},
+  {id:"date",ic:"🎡",name:"Uchrashuv g'ildiragi",sub:"Bugun nima qilamiz?"}
+];
+const TRUTH=["Menga birinchi marta qachon e'tibor bergansan?","Menda eng yoqtirgan xususiyating nima?","Biz haqimizda eng kulgili xotirang qaysi?",
+  "Birinchi uchrashuvimizda nimani o'ylagansan?","Birga o'tkazgan eng baxtli kunimiz qaysi?","Mening qaysi odatim seni kuldiradi?",
+  "10 yildan keyin bizni qanday tasavvur qilasan?","Men bilan qachon eng ko'p faxrlangansan?","Meni bitta so'z bilan ta'riflab ber.",
+  "Qaysi qo'shiq seni menga eslatadi?","Orzuingdagi sayohatimiz qayerga?","Mendan nimani o'rganding?","Sen uchun ideal dam olish kuni qanday?",
+  "Menga hali aytmagan kichik siring bormi?","Qachon menga birinchi marta oshiq bo'lganingni his qilding?","Mendagi qaysi narsani hech qachon o'zgartirmaslikni xohlaysan?",
+  "Bizning eng yaxshi suratimiz qaysi deb o'ylaysan?","Agar bir kunga mening o'rnimga bo'lsang, nima qilarding?","Qaysi taomni men eng mazali pishiraman?",
+  "Kelajakdagi uyimiz qanday bo'lishini xohlaysan?","Biz birga qilishimiz kerak bo'lgan 3 ta narsani ayt.","Meni birinchi ko'rganingda qanday taassurot qoldirdim?"];
+const DARE=["Menga 3 ta samimiy kompliment ayt.","Sevimli qo'shig'imizdan 10 soniya kuylab ber.","Menga 1 daqiqa yelka massaji qil.",
+  "Telefoningdagi biz tushgan eng kulgili rasmni ko'rsat.","Meni 20 soniya mahkam quchoqla.","Mening gapirishimga taqlid qilib ko'r.",
+  "Ertaga menga nonushta tayyorla.","Birinchi uchrashuvimizni 30 soniyada sahnalashtirib ber.","Hoziroq ilovada menga sevgi xati yoz 💌",
+  "30 soniya raqsga tush.","1 daqiqa ichida meni kuldirishga harakat qil.","Bugun kechki choyni sen damla.","Ko'zimga 30 soniya kulmasdan qarab tur.",
+  "Menga yangi erkalash ismi o'ylab top.","Sevimli ovqatimni ayt va shu hafta pishirib ber.","Menga she'r to'qib ayt - kamida 2 qator.",
+  "Bizning kelajak uyimizni chizib ber.","Bir daqiqa davomida faqat mening yaxshi tomonlarimni gapir."];
+const DATES=["🍦 Kechki sayr va muzqaymoq","🎬 Uyda kino kechasi + popkorn","👩‍🍳 Birga yangi taom pishirish","🍚 Choyxonada osh",
+  "⛰️ Bir kunlik toqqa sayohat","🧺 Bog'da piknik","📸 Eski rasmlarimizni birga ko'rish","☕ Yangi kafe sinab ko'rish","📵 Telefonsiz bir kecha",
+  "📚 Kitob do'konida bir-birimizga kitob tanlash","🎳 Bouling yoki bilyard","✨ Shahar tashqarisida yulduzlarni tomosha qilish","🏛️ Muzeyga borish",
+  "🏃 Birga ertalabki yugurish","🌅 Tong otishini birga kutish","🎲 Stol o'yinlari kechasi","🎤 Uyda karaoke","👨‍👩‍👧 Ota-onamizga birga mehmonga borish",
+  "🛒 Bozorga borib birga xarid qilish","💕 Birinchi uchrashgan joyimizga qaytish","🎨 Birga rasm chizish kechasi","🚲 Velosiped sayri","📷 Shahar bo'ylab fotosessiya",
+  "🍕 Uyda pitsa tayyorlash musobaqasi","🚗 Rejasiz mashinada sayohat"];
+const OTHER=r=>r==="kuyov"?"kelin":"kuyov";
+const shuffle=a=>{ a=a.slice(); for(let i=a.length-1;i>0;i--){ const j=Math.floor(Math.random()*(i+1)); [a[i],a[j]]=[a[j],a[i]]; } return a; };
+const G=id=>(S.games||{})[id];
+let chessSel=null, chessFen=null, hj={turn:null,card:null,kind:null,deckT:[],deckD:[]}, wheel={idea:null,spinning:false};
+
+function gChess(){ return G("chess")||{fen:CHESS_START,white:"kuyov",n:0,over:"",s_kuyov:0,s_kelin:0,draws:0}; }
+function gXo(){ return G("xo")||{b:".........",turn:"kuyov",first:"kuyov",win:"",s_kuyov:0,s_kelin:0,draws:0}; }
+function badge(id){
+  const me=myRole(); if(!me) return null;
+  if(id==="chess"){ const d=gChess(); if(d.over) return d.winner===me?["Yutdingiz 🏆",1]:null; const my=(d.white===me)?"w":"b"; return d.fen.split(" ")[1]===my?[d.n?"Navbat sizda!":"Boshlang!",0]:["Kutilmoqda",1]; }
+  if(id==="xo"){ const d=gXo(); if(d.win) return null; return d.turn===me?["Navbat sizda!",0]:["Kutilmoqda",1]; }
+  if(id==="kim"||id==="bu"){ const d=G(id)||{}; if(d["a_"+me]) return ["Javob berdingiz",1]; return d["a_"+OTHER(me)]==="hidden"?["Sizni kutyapti!",0]:["Yangi savol",0]; }
+  return null;
+}
+function renderGames(){
+  if(!$("g-cards")) return;
+  const me=myRole();
+  $("g-cards").replaceChildren(...GAMES.map(g=>{ const b=badge(g.id);
+    return h("button",{class:"gcard"+(g.two?" two":""),type:"button",onclick:()=>{ haptic(); openGame=g.id; chessSel=null; renderGames(); window.scrollTo(0,0); }},
+      h("span",{class:"ic"},g.ic),h("b",{},g.name),h("span",{class:"sub"},g.sub),b?h("span",{class:"badge"+(b[1]?" calm":"")},b[0]):null); }));
+  const c=gChess(), x=gXo(), k=G("kim")||{}, u=G("bu")||{}, pct=d=>d.t?Math.round(d.m/d.t*100)+"%":"-";
+  const line=(ic,name,txt)=>h("div",{class:"item"},h("span",{style:"font-size:20px"},ic),h("span",{class:"grow"},name),h("b",{},txt));
+  $("g-score").replaceChildren(
+    line("♟️","Shaxmat","🤵 "+(c.s_kuyov||0)+" : "+(c.s_kelin||0)+" 👰"), line("❌⭕","X-O","🤵 "+(x.s_kuyov||0)+" : "+(x.s_kelin||0)+" 👰"),
+    line("🤔","Kim ko'proq? - moslik",pct(k)+(k.t?" ("+k.m+"/"+k.t+")":"")), line("⚖️","Bu yoki u? - moslik",pct(u)+(u.t?" ("+u.m+"/"+u.t+")":"")));
+  const mine=GAMES.filter(g=>{ const b=badge(g.id); return b&&!b[1]; }).map(g=>g.name);
+  $("h-games-t").textContent=mine.length?"👉 Navbat sizda: "+mine.join(", "):"Shaxmat, X-O va yana 4 ta o'yin →";
+  $("g-home").hidden=!!openGame; $("g-panel").hidden=!openGame;
+  if(!openGame) return;
+  const g=GAMES.find(x=>x.id===openGame);
+  const top=h("div",{class:"gtop"},h("h2",{},g.ic+" "+g.name),h("button",{class:"back",type:"button",onclick:()=>{ haptic(); openGame=null; renderGames(); }},"← Orqaga"));
+  const body=openGame==="chess"?panelChess():openGame==="xo"?panelXo():(openGame==="kim"||openGame==="bu")?panelDuel(openGame):openGame==="hj"?panelHj():panelDate();
+  $("g-panel").replaceChildren(top,...body);
+}
+function scoreRow(d){ return h("div",{class:"score"},h("span",{class:"kuyovc"},"🤵 "+nameOf("kuyov")),h("span",{class:"n"},(d.s_kuyov||0)+" : "+(d.s_kelin||0)),h("span",{class:"kelinc"},nameOf("kelin")+" 👰"),d.draws?h("span",{class:"muted small"},"durang: "+d.draws):null); }
+function sendGame(extra,msg){ return act("game",extra,msg); }
+
+/* chess */
+const GLYPH={k:"♚",q:"♛",r:"♜",b:"♝",n:"♞",p:"♟"};
+function panelChess(){
+  const d=gChess(), me=myRole(), oName=(otherP()||{}).name||"Sevgilingiz";
+  if(!window.Chess) return [h("div",{class:"card empty"},"Shaxmat yuklanmadi. Internetni tekshirib, ilovani qayta oching.")];
+  if(chessFen!==d.fen){ chessSel=null; chessFen=d.fen; }
+  const c=new Chess(d.fen), my=d.white===me?"w":"b", myTurn=!d.over&&c.turn()===my, flip=my==="b";
+  const targets=chessSel?c.moves({square:chessSel,verbose:true}):[];
+  let kingSq=null;
+  if(c.in_check()) for(const f of "abcdefgh") for(let r=1;r<=8;r++){ const p=c.get(f+r); if(p&&p.type==="k"&&p.color===c.turn()) kingSq=f+r; }
+  const sqs=[];
+  for(let row=0;row<8;row++) for(let col=0;col<8;col++){
+    const fi=flip?7-col:col, rank=flip?row+1:8-row, sq="abcdefgh"[fi]+rank, p=c.get(sq);
+    const t=targets.find(m=>m.to===sq);
+    let cls="sq "+((fi+rank)%2===0?"l":"d");
+    if(d.last&&(d.last.slice(0,2)===sq||d.last.slice(2,4)===sq)) cls+=" last";
+    if(sq===chessSel) cls+=" sel"; if(sq===kingSq) cls+=" chk"; if(t) cls+=" tgt"+(p?" cap":"");
+    sqs.push(h("button",{class:cls,type:"button","aria-label":sq+(p?" "+(p.color==="w"?"oq ":"qora ")+p.type:""),onclick:()=>tapChess(sq)},
+      p?h("span",{class:p.color==="w"?"pw":"pb"},GLYPH[p.type]+"︎"):null));
+  }
+  let st, cls="turn";
+  if(d.over==="mate"||d.over==="resign"){ st=(d.winner===me?"🏆 Siz yutdingiz!":"😅 "+oName+" yutdi")+(d.over==="resign"?" (taslim)":" (mat)"); cls+=" win"; }
+  else if(d.over==="draw"){ st="🤝 Durang"; cls+=" win"; }
+  else if(myTurn) st=(c.in_check()?"⚠️ SHOH! ":"")+"Navbat sizda - "+(my==="w"?"oqlar ⚪":"qoralar ⚫");
+  else { st="⏳ "+oName+" o'ylamoqda…"; cls+=" wait"; }
+  const btns=[];
+  if(d.over) btns.push(h("button",{class:"btn block",type:"button",onclick:()=>sendGame({g:"chess",action:"new"},"Yangi o'yin! Ranglar almashdi ♟️")},"♟️ Yangi o'yin (ranglar almashadi)"));
+  else if(d.n>0) btns.push(delBtnLabel("🏳️ Taslim bo'lish",()=>sendGame({g:"chess",action:"resign"},"Keyingi safar yutasiz! 💪")));
+  return [scoreRow(d), h("div",{class:cls},st), h("div",{class:"board"},...sqs),
+    h("div",{class:"muted small",style:"text-align:center"},(d.san?"Oxirgi yurish: "+d.san+" · ":"")+"Siz: "+(my==="w"?"oqlar ⚪":"qoralar ⚫")+" · yurish "+(d.n||0)),
+    ...btns];
+}
+function tapChess(sq){
+  const d=gChess(), me=myRole(); if(d.over) return;
+  const c=new Chess(d.fen), my=d.white===me?"w":"b";
+  if(c.turn()!==my){ toast("Hozir "+((otherP()||{}).name||"sherigingiz")+"ning navbati ⏳"); return; }
+  if(chessSel){ const mv=c.moves({square:chessSel,verbose:true}).find(m=>m.to===sq);
+    if(mv){ const r=c.move({from:chessSel,to:sq,promotion:"q"});
+      const over=c.in_checkmate()?"mate":(c.in_draw()||c.in_stalemate()||c.insufficient_material())?"draw":"";
+      const nd={...d,fen:c.fen(),last:r.from+r.to,san:r.san,n:(d.n||0)+1};
+      if(over==="mate"){ nd.over="mate"; nd.winner=me; } if(over==="draw") nd.over="draw";
+      S.games={...S.games,chess:nd}; chessSel=null; haptic("ok"); renderGames();
+      sendGame({g:"chess",action:"move",fen:c.fen(),san:r.san,last:r.from+r.to,over},over==="mate"?"MAT! Siz yutdingiz 🏆":null); return; } }
+  const p=c.get(sq); chessSel=(p&&p.color===my&&sq!==chessSel)?sq:null; haptic(); renderGames();
+}
+function delBtnLabel(label,fn){ const b=h("button",{class:"btn ghost block",type:"button"},label);
+  b.addEventListener("click",()=>{ if(b.dataset.armed){ fn(); return; } b.dataset.armed="1"; b.textContent="Ishonchingiz komilmi? Yana bosing"; setTimeout(()=>{ delete b.dataset.armed; b.textContent=label; },3000); }); return b; }
+
+/* X-O */
+const XO_LINES=[[0,1,2],[3,4,5],[6,7,8],[0,3,6],[1,4,7],[2,5,8],[0,4,8],[2,4,6]];
+function panelXo(){
+  const d=gXo(), me=myRole(), oName=(otherP()||{}).name||"Sevgilingiz", myTurn=!d.win&&d.turn===me;
+  const wl=XO_LINES.find(l=>l.every(k=>d.b[k]!=="."&&d.b[k]===d.b[l[0]]))||[];
+  const cells=[...d.b].map((ch,i)=>h("button",{type:"button",class:(ch!=="."?ch:"")+(wl.includes(i)?" wl":""),"aria-label":"katak "+(i+1),onclick:()=>tapXo(i)},ch==="."?"":ch==="X"?"✕":"◯"));
+  let st, cls="turn";
+  if(d.win==="draw"){ st="🤝 Durang!"; cls+=" win"; } else if(d.win){ st=d.win===me?"🏆 Siz yutdingiz!":"😅 "+oName+" yutdi"; cls+=" win"; }
+  else if(myTurn) st="Navbat sizda - siz "+(me==="kuyov"?"✕ (ko'k)":"◯ (pushti)"); else { st="⏳ "+oName+"ning navbati"; cls+=" wait"; }
+  return [scoreRow(d),h("div",{class:cls},st),h("div",{class:"xo"},...cells),
+    d.win?h("button",{class:"btn block",type:"button",onclick:()=>sendGame({g:"xo",action:"new"},"Yangi o'yin ❌⭕")},"🔄 Yana o'ynaymiz"):h("div",{class:"muted small",style:"text-align:center"},"🤵 ✕ · 👰 ◯ · har o'yinda birinchi yuruvchi almashadi")];
+}
+function tapXo(i){
+  const d=gXo(), me=myRole(); if(d.win) return;
+  if(d.turn!==me){ toast("Hozir "+((otherP()||{}).name||"sherigingiz")+"ning navbati ⏳"); return; }
+  if(d.b[i]!==".") return;
+  const mark=me==="kuyov"?"X":"O"; S.games={...S.games,xo:{...d,b:d.b.slice(0,i)+mark+d.b.slice(i+1),turn:OTHER(me)}}; haptic(); renderGames();
+  sendGame({g:"xo",action:"move",i});
+}
+
+/* Kim ko'proq? / Bu yoki u? */
+function panelDuel(id){
+  const d=G(id)||{}, me=myRole(), oName=(otherP()||{}).name||"Sevgilingiz", mine=d["a_"+me], theirs=d["a_"+OTHER(me)];
+  const q=d.q||(id==="kim"?"":["",""]);
+  const opts=id==="kim"?[["kuyov","🤵",nameOf("kuyov")],["kelin","👰",nameOf("kelin")]]:[["a",q[0].split(" ")[0],q[0].split(" ").slice(1).join(" ")],["b",q[1].split(" ")[0],q[1].split(" ").slice(1).join(" ")]];
+  const pick=h("div",{class:"pick"},...opts.map(([v,em,label])=>h("button",{type:"button","aria-pressed":String(mine===v),disabled:!!mine,
+    onclick:()=>{ haptic(); S.games={...S.games,[id]:{...d,["a_"+me]:v}}; renderGames(); sendGame({g:id,action:"answer",v},"Javob qabul qilindi ✓"); }},h("span",{class:"em"},em),h("span",{},label))));
+  const st=mine?h("div",{class:"turn wait"},"⏳ "+oName+"ning javobini kutyapmiz… Javoblar ikkalangiz javob bergach ochiladi")
+    :theirs==="hidden"?h("div",{class:"turn"},"🔒 "+oName+" javob berdi - endi siz!"):h("div",{class:"turn"},id==="kim"?"Sizningcha, qaysi biringiz?":"Qaysi biri sizga yoqadi?");
+  const out=[h("div",{class:"card qcard"},h("div",{class:"bigq"},id==="kim"?q:"Bu yoki u?"),pick),st];
+  if(d.lq){
+    let lk=d.lk, ll=d.ll;
+    if(id==="kim"){ lk=roleIc(lk)+" "+nameOf(lk); ll=roleIc(ll)+" "+nameOf(ll); }
+    else { const parts=d.lq.replace(/\?$/,"").split(" yoki "); lk=d.lk==="a"?parts[0]:parts[1]; ll=d.ll==="a"?parts[0]:parts[1]; }
+    out.push(h("div",{class:"card",style:"display:grid;gap:8px"},h("span",{class:"small muted",style:"font-weight:800"},"OLDINGI SAVOL"),h("b",{},d.lq),
+      h("div",{class:"ans kuyov"},h("span",{class:"who"},"🤵 "+nameOf("kuyov")),h("span",{},lk)),
+      h("div",{class:"ans kelin"},h("span",{class:"who"},"👰 "+nameOf("kelin")),h("span",{},ll)),
+      h("b",{style:"color:"+(d.lm?"var(--ok)":"var(--warn)")},d.lm?"✅ Bir xil javob! 💕":"😄 Har xil javob!")));
+  }
+  out.push(h("div",{class:"muted small",style:"text-align:center"},"Moslik: "+(d.m||0)+"/"+(d.t||0)+(d.t?" ("+Math.round(d.m/d.t*100)+"%)":"")));
+  return out;
+}
+
+/* Haqiqat yoki jasorat (on one phone) */
+function panelHj(){
+  if(!hj.turn) hj.turn=myRole()||"kuyov";
+  const who=roleIc(hj.turn)+" "+nameOf(hj.turn);
+  const draw=kind=>{ haptic(); if(kind==="t"){ if(!hj.deckT.length) hj.deckT=shuffle(TRUTH); hj.card=hj.deckT.pop(); } else { if(!hj.deckD.length) hj.deckD=shuffle(DARE); hj.card=hj.deckD.pop(); } hj.kind=kind; renderGames(); };
+  const card=hj.card?h("div",{class:"tcard"+(hj.kind==="d"?" dare":"")},h("span",{class:"k"},(hj.kind==="t"?"HAQIQAT":"JASORAT")+" · "+who.toUpperCase()),h("span",{},hj.card))
+    :h("div",{class:"tcard"},h("span",{class:"k"},"NAVBAT"),h("span",{},who+", tanlang: haqiqatmi yoki jasorat?"));
+  return [h("div",{class:"muted",style:"text-align:center"},"Telefonni o'rtaga qo'ying va navbat bilan o'ynang 😊"),card,
+    hj.card?h("button",{class:"btn block",type:"button",onclick:()=>{ haptic(); hj.turn=OTHER(hj.turn); hj.card=null; renderGames(); }},"Keyingi: "+roleIc(OTHER(hj.turn))+" "+nameOf(OTHER(hj.turn))+" →")
+      :h("div",{class:"two-btn"},h("button",{class:"btn",type:"button",onclick:()=>draw("t")},"💬 Haqiqat"),h("button",{class:"btn ghost",type:"button",onclick:()=>draw("d")},"🔥 Jasorat"))];
+}
+
+/* Uchrashuv g'ildiragi */
+function panelDate(){
+  const spin=()=>{ if(wheel.spinning) return; wheel.spinning=true; let n=0; const total=16+Math.floor(Math.random()*8);
+    const step=()=>{ wheel.idea=DATES[Math.floor(Math.random()*DATES.length)]; n++; haptic(); renderGames();
+      if(n<total) setTimeout(step,50+n*9); else { wheel.spinning=false; haptic("ok"); renderGames(); } }; step(); };
+  const out=[h("div",{class:"wheel"+(wheel.spinning?" spin":"")},wheel.idea||"🎡 Aylantiring - bugungi uchrashuv g'oyasini tanlaymiz!"),
+    h("button",{class:"btn block",type:"button",disabled:wheel.spinning,onclick:spin},wheel.idea?"🎡 Yana aylantirish":"🎡 Aylantirish")];
+  if(wheel.idea&&!wheel.spinning) out.push(h("div",{class:"two-btn"},
+    h("button",{class:"btn ghost",type:"button",onclick:()=>act("save",{coll:"notes",item:{text:"Bugun shuni qilamizmi? 💕\n"+wheel.idea}},"Taklif yuborildi 💌")},"💌 Taklif yuborish"),
+    ));
+  return out;
+}
+
+/* ---------- themes ---------- */
+const MODES=[["auto","📱 Avto","linear-gradient(90deg,#fff 50%,#1E1E24 50%)"],["light","☀️ Kunduzgi","#FFFFFF"],["cream","🌸 Krem","#FFFBF5"],
+  ["dark","🌙 Tungi","#1E1E24"],["night","🌌 Tun ko'k","#16213A"],["black","🖤 Qora","#000000"]];
+const ACCENTS=[["rose","#C2335A","Atirgul"],["sea","#1F78B4","Dengiz"],["emerald","#138A5E","Zumrad"],["gold","#B07A12","Oltin"],["lavender","#7A4FC9","Lavanda"],["peach","#D9582B","Shaftoli"]];
+const store={get:k=>{ try{ return localStorage.getItem(k); }catch(e){ return null; } },set:(k,v)=>{ try{ localStorage.setItem(k,v); }catch(e){} }};
+function applyTheme(){
+  const m=store.get("akh-mode")||"auto", a=store.get("akh-accent")||"rose", r=document.documentElement;
+  if(m==="auto") r.removeAttribute("data-mode"); else r.setAttribute("data-mode",m);
+  if(a==="rose") r.removeAttribute("data-accent"); else r.setAttribute("data-accent",a);
+  if(tg){ try{ const bg=getComputedStyle(r).getPropertyValue("--bg").trim();
+    if(m==="auto"){ tg.setHeaderColor("secondary_bg_color"); tg.setBackgroundColor&&tg.setBackgroundColor("secondary_bg_color"); }
+    else if(/^#/.test(bg)){ tg.setHeaderColor(bg); tg.setBackgroundColor&&tg.setBackgroundColor(bg); } }catch(e){} }
+  $("th-mode").replaceChildren(...MODES.map(([id,label,pv])=>h("button",{class:"sw",type:"button","aria-pressed":String(id===m),onclick:()=>{ store.set("akh-mode",id); haptic(); applyTheme(); }},h("span",{class:"pv",style:"background:"+pv}),label)));
+  $("th-accent").replaceChildren(...ACCENTS.map(([id,c,name])=>h("button",{class:"dot-c",type:"button",title:name,"aria-label":name,"aria-pressed":String(id===a),style:"background:"+c,onclick:()=>{ store.set("akh-accent",id); haptic(); applyTheme(); }},id===a?"✓":"")));
+}
+applyTheme();
+
+/* ---------- boot + refresh ---------- */
+async function boot(){
+  if(tg){ tg.ready(); tg.expand(); applyTheme(); }
+  if(!tg||!initData){ showError(null); return; }
+  const j=await api("load");
+  if(apply(j)) show(current==="load"||current==="reg"?"home":current);
+}
+// pick up the partner's changes every 20 seconds while open
+// faster (every 6s) while waiting for the partner's move in a two-player game
+let lastPoll=Date.now();
+setInterval(async()=>{ if(document.hidden||busy||["load","reg"].includes(current)) return;
+  const live=current==="oyin"&&openGame&&GAMES.find(g=>g.id===openGame)?.two&&(badge(openGame)||[])[1]===1;
+  if(!live&&Date.now()-lastPoll<20000) return; lastPoll=Date.now();
+  const j=await api("load"); if(j&&j.ok&&!j.needRegister){ const a=document.activeElement; if(!(a&&(a.tagName==="INPUT"||a.tagName==="TEXTAREA"||a.tagName==="SELECT"))){ S=j; render(); } } },6000);
+boot();
+})();
+</script>
+</body>
+</html>
