@@ -222,6 +222,7 @@ textarea{resize:vertical;min-height:70px;line-height:1.45}
 .games{display:grid;grid-template-columns:1fr 1fr;gap:10px}
 .gcard{border:0;border-radius:18px;padding:14px 12px;background:var(--surface);display:grid;gap:3px;text-align:left;cursor:pointer;position:relative;font:inherit;color:inherit;align-content:start}
 .gcard .ic{font-size:30px;line-height:1.15} .gcard b{font-size:16px} .gcard .sub{font-size:12px;color:var(--muted)}
+.gcard .newtag{position:absolute;top:8px;right:8px;font-size:10px;font-weight:900;letter-spacing:.06em;background:var(--accent);color:var(--accent-ink);border-radius:99px;padding:2px 7px}
 .gcard.two{background:linear-gradient(160deg,var(--kuyov-soft),var(--kelin-soft))}
 .badge{justify-self:start;margin-top:4px;background:var(--accent);color:var(--accent-ink);font-size:11px;font-weight:800;padding:2px 9px;border-radius:99px}
 .badge.calm{background:var(--line);color:var(--muted)}
@@ -1186,6 +1187,9 @@ $("f-story").addEventListener("submit",async e=>{ e.preventDefault();
 /* ---------- games ---------- */
 const CHESS_START="rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq - 0 1";
 const GAMES=[
+  {id:"bil",ic:"🧠",name:"Meni qanchalik bilasiz?",sub:"Biri javob beradi, biri taxmin qiladi",two:true,nw:true},
+  {id:"kart",ic:"💬",name:"Savol kartalari",sub:"Yengildan chuqurga - tanishib boring",two:true,nw:true},
+  {id:"kel",ic:"🔮",name:"Kelajagimiz",sub:"20 savol: qanchalik mosmiz?",two:true,nw:true},
   {id:"chess",ic:"♟️",name:"Shaxmat",sub:"Istalgan vaqtda, navbat bilan",two:true},
   {id:"xo",ic:"❌⭕",name:"X-O",sub:"Tez o'yin: 3 tasini qatorga",two:true},
   {id:"kim",ic:"🤔",name:"Kim ko'proq?",sub:"Bir-biringizni qanchalik bilasiz?",two:true},
@@ -1223,6 +1227,9 @@ function badge(id){
   const me=myRole(); if(!me) return null;
   if(id==="chess"){ const d=gChess(); if(d.over) return d.winner===me?["Yutdingiz 🏆",1]:null; const my=(d.white===me)?"w":"b"; return d.fen.split(" ")[1]===my?[d.n?"Navbat sizda!":"Boshlang!",0]:["Kutilmoqda",1]; }
   if(id==="xo"){ const d=gXo(); if(d.win) return null; return d.turn===me?["Navbat sizda!",0]:["Kutilmoqda",1]; }
+  if(id==="bil"||id==="kart"){ const d=G(id)||{}; if(d["a_"+me]) return ["Javob berdingiz",1]; return d["a_"+OTHER(me)]==="hidden"?["Sizni kutyapti!",0]:["Yangi savol",0]; }
+  if(id==="kel"){ const d=G(id)||{}, n=(d.qs||[]).length, mine=(d["a_"+me]||[]).length===n&&n>0, th=d["a_"+OTHER(me)];
+    if(mine&&Array.isArray(th)&&th.length===n) return ["Natija tayyor",1]; if(mine) return ["Kutilmoqda",1]; return th==="done"?["Sizni kutyapti!",0]:["Boshlang!",0]; }
   if(id==="kim"||id==="bu"){ const d=G(id)||{}; if(d["a_"+me]) return ["Javob berdingiz",1]; return d["a_"+OTHER(me)]==="hidden"?["Sizni kutyapti!",0]:["Yangi savol",0]; }
   return null;
 }
@@ -1231,19 +1238,21 @@ function renderGames(){
   const me=myRole();
   $("g-cards").replaceChildren(...GAMES.map(g=>{ const b=badge(g.id);
     return h("button",{class:"gcard"+(g.two?" two":""),type:"button",onclick:()=>{ haptic(); openGame=g.id; chessSel=null; renderGames(); window.scrollTo(0,0); }},
-      h("span",{class:"ic"},g.ic),h("b",{},g.name),h("span",{class:"sub"},g.sub),b?h("span",{class:"badge"+(b[1]?" calm":"")},b[0]):null); }));
-  const c=gChess(), x=gXo(), k=G("kim")||{}, u=G("bu")||{}, pct=d=>d.t?Math.round(d.m/d.t*100)+"%":"-";
+      g.nw?h("span",{class:"newtag"},"YANGI"):null,h("span",{class:"ic"},g.ic),h("b",{},g.name),h("span",{class:"sub"},g.sub),b?h("span",{class:"badge"+(b[1]?" calm":"")},b[0]):null); }));
+  const c=gChess(), x=gXo(), k=G("kim")||{}, u=G("bu")||{}, pct=d=>d.t?Math.round(d.m/d.t*100)+"%":"-", bl=G("bil")||{}, kl=G("kel")||{};
   const line=(ic,name,txt)=>h("div",{class:"item"},h("span",{style:"font-size:20px"},ic),h("span",{class:"grow"},name),h("b",{},txt));
   $("g-score").replaceChildren(
+    line("🧠","Meni bilasizmi - topdi","🤵 "+(bl.ok_kuyov||0)+"/"+(bl.t_kuyov||0)+" · "+(bl.ok_kelin||0)+"/"+(bl.t_kelin||0)+" 👰"),
+    line("🔮","Kelajagimiz - moslik",(kl.hist&&kl.hist.length?kl.hist[0].p+"%":"-")),
     line("♟️","Shaxmat","🤵 "+(c.s_kuyov||0)+" : "+(c.s_kelin||0)+" 👰"), line("❌⭕","X-O","🤵 "+(x.s_kuyov||0)+" : "+(x.s_kelin||0)+" 👰"),
     line("🤔","Kim ko'proq? - moslik",pct(k)+(k.t?" ("+k.m+"/"+k.t+")":"")), line("⚖️","Bu yoki u? - moslik",pct(u)+(u.t?" ("+u.m+"/"+u.t+")":"")));
   const mine=GAMES.filter(g=>{ const b=badge(g.id); return b&&!b[1]; }).map(g=>g.name);
-  $("h-games-t").textContent=mine.length?"👉 Navbat sizda: "+mine.join(", "):"Shaxmat, X-O va yana 4 ta o'yin →";
+  $("h-games-t").textContent=mine.length?"👉 Navbat sizda: "+mine.join(", "):"Yangi: Meni qanchalik bilasiz? va yana "+(GAMES.length-1)+" ta o'yin →";
   $("g-home").hidden=!!openGame; $("g-panel").hidden=!openGame;
   if(!openGame) return;
   const g=GAMES.find(x=>x.id===openGame);
   const top=h("div",{class:"gtop"},h("h2",{},g.ic+" "+g.name),h("button",{class:"back",type:"button",onclick:()=>{ haptic(); openGame=null; renderGames(); }},"← Orqaga"));
-  const body=openGame==="chess"?panelChess():openGame==="xo"?panelXo():(openGame==="kim"||openGame==="bu")?panelDuel(openGame):openGame==="hj"?panelHj():panelDate();
+  const body=openGame==="bil"?panelBil():openGame==="kart"?panelKart():openGame==="kel"?panelKel():openGame==="chess"?panelChess():openGame==="xo"?panelXo():(openGame==="kim"||openGame==="bu")?panelDuel(openGame):openGame==="hj"?panelHj():panelDate();
   $("g-panel").replaceChildren(top,...body);
 }
 function scoreRow(d){ return h("div",{class:"score"},h("span",{class:"kuyovc"},"🤵 "+nameOf("kuyov")),h("span",{class:"n"},(d.s_kuyov||0)+" : "+(d.s_kelin||0)),h("span",{class:"kelinc"},nameOf("kelin")+" 👰"),d.draws?h("span",{class:"muted small"},"durang: "+d.draws):null); }
@@ -1315,6 +1324,102 @@ function tapXo(i){
   if(d.b[i]!==".") return;
   const mark=me==="kuyov"?"X":"O"; S.games={...S.games,xo:{...d,b:d.b.slice(0,i)+mark+d.b.slice(i+1),turn:OTHER(me)}}; haptic(); renderGames();
   sendGame({g:"xo",action:"move",i});
+}
+
+
+/* 🧠 Meni qanchalik bilasiz? */
+function panelBil(){
+  const d=G("bil")||{}, me=myRole(), oName=(otherP()||{}).name||"Sevgilingiz", mine=d["a_"+me], theirs=d["a_"+OTHER(me)];
+  const q=d.q||["",[]], subj=d.subj||"kelin", amSubj=subj===me;
+  const head=amSubj?"🙋 Siz haqingizda savol":roleIc(subj)+" "+nameOf(subj)+" haqida savol";
+  const hint=amSubj?"O'zingiz haqingizda to'g'ri javobni tanlang - "+oName+" topishga harakat qiladi":nameOf(subj)+" nima deb javob berarkin? Taxmin qiling!";
+  const pick=h("div",{class:"pick"},...q[1].map((o,i)=>{ const [em,...rest]=o.split(" ");
+    return h("button",{type:"button","aria-pressed":String(mine===String(i)),disabled:!!mine,onclick:()=>{ haptic(); S.games={...S.games,bil:{...d,["a_"+me]:String(i)}}; renderGames(); sendGame({g:"bil",action:"answer",v:i},"Javob qabul qilindi ✓"); }},
+      h("span",{class:"em"},em),h("span",{},rest.join(" "))); }));
+  const st=mine?h("div",{class:"turn wait"},"⏳ "+oName+"ni kutyapmiz… ikkalangiz javob bergach natija ochiladi")
+    :theirs==="hidden"?h("div",{class:"turn"},"🔒 "+oName+" javob berdi - endi siz!"):h("div",{class:"turn"},amSubj?"Rostini tanlang 😉":"Taxminingiz?");
+  const out=[h("div",{class:"card qcard"},h("span",{class:"small",style:"font-weight:800"},head),h("div",{class:"bigq"},q[0]),h("div",{class:"small muted"},hint),pick),st];
+  const L=d.last;
+  if(L){ const g=OTHER(L.subj);
+    out.push(h("div",{class:"card",style:"display:grid;gap:8px"},h("span",{class:"small muted",style:"font-weight:800"},"OLDINGI SAVOL"),
+      h("b",{},roleIc(L.subj)+" "+nameOf(L.subj)+": "+L.q),
+      h("div",{class:"ans "+L.subj},h("span",{class:"who"},"To'g'ri javob ("+nameOf(L.subj)+")"),h("span",{},L.o[L.s])),
+      h("div",{class:"ans "+g},h("span",{class:"who"},nameOf(g)+"ning taxmini"),h("span",{},L.o[L.g])),
+      h("b",{style:"color:"+(L.ok?"var(--ok)":"var(--warn)")},L.ok?"✅ Topdi! Siz uni yaxshi bilasiz 💕":"😄 Topa olmadi - endi bilib oldi!")));
+  }
+  out.push(h("div",{class:"muted small",style:"text-align:center"},"Topganlar: 🤵 "+nameOf("kuyov")+" "+(d.ok_kuyov||0)+"/"+(d.t_kuyov||0)+" · 👰 "+nameOf("kelin")+" "+(d.ok_kelin||0)+"/"+(d.t_kelin||0)));
+  return out;
+}
+
+/* 💬 Savol kartalari */
+const KLV=[null,["🟢","Yengil"],["🟡","Shaxsiy"],["🔴","Chuqur"]];
+let kartDraft="";
+function panelKart(){
+  const d=G("kart")||{}, me=myRole(), oName=(otherP()||{}).name||"Sevgilingiz", mine=d["a_"+me], theirs=d["a_"+OTHER(me)], kq=d.kq||{q:"",lv:1,k:1,of:12};
+  const lv=KLV[kq.lv]||KLV[1];
+  const out=[h("div",{class:"card qcard"},
+    h("div",{style:"display:flex;justify-content:space-between;gap:8px;align-items:center"},h("span",{class:"chip"},lv[0]+" "+lv[1]+" daraja"),h("span",{class:"small muted"},kq.k+"/"+kq.of)),
+    h("div",{class:"bigq"},kq.q))];
+  if(mine){ out.push(h("div",{class:"ans "+me},h("span",{class:"who"},"Sizning javobingiz"),h("span",{},mine)),h("div",{class:"turn wait"},"⏳ "+oName+"ning javobini kutyapmiz… ikkalangiz yozgach javoblar ochiladi")); }
+  else {
+    const ta=h("textarea",{style:"font:inherit;font-size:16px",maxlength:"500",placeholder:"Samimiy yozing… (faqat ikkalangiz ko'rasiz)",rows:"4",oninput:e=>{ kartDraft=e.target.value; }}); ta.value=kartDraft;
+    out.push(theirs==="hidden"?h("div",{class:"turn"},"🔒 "+oName+" javob yozdi - endi siz!"):null,
+      h("div",{class:"card",style:"display:grid;gap:10px"},ta,
+        h("button",{class:"btn block",type:"button",onclick:()=>{ const v=(kartDraft||"").trim(); if(!v){ toast("Javob yozing"); return; } kartDraft=""; S.games={...S.games,kart:{...d,["a_"+me]:v}}; renderGames(); sendGame({g:"kart",action:"answer",v},"Javob yuborildi ✓"); }},"💌 Javobni yuborish"),
+        !theirs?h("button",{class:"btn ghost block",type:"button",onclick:()=>{ kartDraft=""; sendGame({g:"kart",action:"skip"},"Boshqa savol"); }},"↻ Boshqa savol"):null));
+  }
+  if(kq.lv<3) out.push(h("div",{class:"small muted",style:"text-align:center"},"🔓 Bu darajadagi savollar tugagach "+KLV[kq.lv+1][0]+" "+KLV[kq.lv+1][1].toLowerCase()+" savollar ochiladi"));
+  const hist=d.hist||[];
+  if(hist.length) out.push(h("div",{class:"card",style:"display:grid;gap:10px"},h("span",{class:"small muted",style:"font-weight:800"},"💞 JAVOBLARIMIZ ("+hist.length+")"),
+    ...hist.slice(0,10).map(x=>h("div",{style:"display:grid;gap:6px;border-top:1px solid var(--line);padding-top:10px"},
+      h("b",{},(KLV[x.lv]||KLV[1])[0]+" "+x.q),
+      h("div",{class:"ans kuyov"},h("span",{class:"who"},"🤵 "+nameOf("kuyov")),h("span",{},x.k)),
+      h("div",{class:"ans kelin"},h("span",{class:"who"},"👰 "+nameOf("kelin")),h("span",{},x.l))))));
+  return out;
+}
+
+/* 🔮 Kelajagimiz */
+let kelDraft=[];
+function panelKel(){
+  const d=G("kel")||{}, me=myRole(), oName=(otherP()||{}).name||"Sevgilingiz", qs=d.qs||[], n=qs.length;
+  const mine=d["a_"+me]||[], th=d["a_"+OTHER(me)], mineDone=n>0&&mine.length===n, bothDone=mineDone&&Array.isArray(th)&&th.length===n;
+  const out=[];
+  if(bothDone){
+    const K=d.a_kuyov, L=d.a_kelin, same=qs.filter((q,i)=>K[i]===L[i]).length, p=Math.round(same/n*100);
+    out.push(h("div",{class:"card qcard",style:"text-align:center"},h("div",{style:"font-size:44px;font-weight:900"},p+"%"),h("b",{},"Moslik - "+same+"/"+n+" savolda bir xil"),
+      h("div",{class:"small muted"},"Farqlar - yomon emas! Ular haqida tinch gaplashib oling 💕")));
+    const diff=qs.map((q,i)=>[q,i]).filter(([q,i])=>K[i]!==L[i]), sm=qs.map((q,i)=>[q,i]).filter(([q,i])=>K[i]===L[i]);
+    if(diff.length) out.push(h("div",{class:"card",style:"display:grid;gap:10px"},h("span",{class:"small",style:"font-weight:800;color:var(--warn)"},"💬 GAPLASHIB OLING ("+diff.length+")"),
+      ...diff.map(([q,i])=>h("div",{style:"display:grid;gap:6px;border-top:1px solid var(--line);padding-top:10px"},h("b",{},q[0]),
+        h("div",{class:"ans kuyov"},h("span",{class:"who"},"🤵 "+nameOf("kuyov")),h("span",{},q[1][K[i]])),
+        h("div",{class:"ans kelin"},h("span",{class:"who"},"👰 "+nameOf("kelin")),h("span",{},q[1][L[i]]))))));
+    if(sm.length) out.push(h("div",{class:"card",style:"display:grid;gap:6px"},h("span",{class:"small",style:"font-weight:800;color:var(--ok)"},"✅ BIR XIL FIKRDASIZ ("+sm.length+")"),
+      ...sm.map(([q,i])=>h("div",{class:"small"},h("b",{},q[0]+": "),q[1][K[i]]))));
+    out.push(h("button",{class:"btn ghost block",type:"button",onclick:()=>{ kelDraft=[]; sendGame({g:"kel",action:"reset"},"Yangi raund boshlandi"); }},"🔄 Yangi raund (bir necha oydan keyin qayta solishtiring)"));
+  } else if(mineDone){
+    out.push(h("div",{class:"turn wait"},"✅ Siz tugatdingiz! "+oName+" ham tugatgach natija ochiladi 🔮"));
+  } else {
+    if(kelDraft.length>n) kelDraft=[];
+    const i=kelDraft.length;
+    if(th==="done") out.push(h("div",{class:"turn"},"🔒 "+oName+" testni tugatdi - endi siz!"));
+    if(i<n){
+      const q=qs[i];
+      out.push(h("div",{class:"card qcard"},
+        h("div",{style:"display:flex;justify-content:space-between;align-items:center"},h("span",{class:"small",style:"font-weight:800"},"Savol "+(i+1)+"/"+n),
+          i?h("button",{type:"button",class:"small muted",style:"background:none;border:0;cursor:pointer;font:inherit",onclick:()=>{ kelDraft.pop(); renderGames(); }},"← Oldingi"):null),
+        h("div",{style:"height:6px;border-radius:9px;background:var(--line);overflow:hidden"},h("div",{style:"height:100%;width:"+Math.round(i/n*100)+"%;background:var(--accent)"})),
+        h("div",{class:"bigq"},q[0]),
+        h("div",{style:"display:grid;gap:8px"},...q[1].map((o,k)=>h("button",{class:"btn ghost block",type:"button",style:"justify-content:flex-start;text-align:left",onclick:()=>{ haptic(); kelDraft.push(k); renderGames(); }},o)))));
+      out.push(h("div",{class:"small muted",style:"text-align:center"},"Javoblaringiz "+oName+" ham tugatmaguncha yashirin turadi 🔒"));
+    } else {
+      out.push(h("div",{class:"card qcard",style:"text-align:center;display:grid;gap:10px"},h("b",{},"Hammasiga javob berdingiz! 🎉"),
+        h("button",{class:"btn block",type:"button",onclick:()=>{ const v=kelDraft.slice(); kelDraft=[]; S.games={...S.games,kel:{...d,["a_"+me]:v}}; renderGames(); sendGame({g:"kel",action:"submit",v},"Yuborildi ✓"); }},"🔮 Javoblarni yuborish"),
+        h("button",{class:"btn ghost block",type:"button",onclick:()=>{ kelDraft.pop(); renderGames(); }},"← Oxirgisini o'zgartirish")));
+    }
+  }
+  const hist=d.hist||[];
+  if(hist.length) out.push(h("div",{class:"muted small",style:"text-align:center"},"Oldingi raundlar: "+hist.map(x=>x.r+"-raund "+x.p+"%").join(" · ")));
+  return out;
 }
 
 /* Kim ko'proq? / Bu yoki u? */
