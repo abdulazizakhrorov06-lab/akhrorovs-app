@@ -1189,7 +1189,7 @@ const CHESS_START="rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq - 0 1";
 const GAMES=[
   {id:"bil",ic:"🧠",name:"Meni qanchalik bilasiz?",sub:"Biri javob beradi, biri taxmin qiladi",two:true,nw:true},
   {id:"kart",ic:"💬",name:"Savol kartalari",sub:"Yengildan chuqurga - tanishib boring",two:true,nw:true},
-  {id:"kel",ic:"🔮",name:"Kelajagimiz",sub:"20 savol: qanchalik mosmiz?",two:true,nw:true},
+  {id:"kel",ic:"🔮",name:"Kelajagimiz",sub:"20 savol: kelajagimizni birga tasavvur qilamiz",two:true,nw:true},
   {id:"chess",ic:"♟️",name:"Shaxmat",sub:"Istalgan vaqtda, navbat bilan",two:true},
   {id:"xo",ic:"❌⭕",name:"X-O",sub:"Tez o'yin: 3 tasini qatorga",two:true},
   {id:"kim",ic:"🤔",name:"Kim ko'proq?",sub:"Bir-biringizni qanchalik bilasiz?",two:true},
@@ -1243,9 +1243,9 @@ function renderGames(){
   const line=(ic,name,txt)=>h("div",{class:"item"},h("span",{style:"font-size:20px"},ic),h("span",{class:"grow"},name),h("b",{},txt));
   $("g-score").replaceChildren(
     line("🧠","Meni bilasizmi - topdi","🤵 "+(bl.ok_kuyov||0)+"/"+(bl.t_kuyov||0)+" · "+(bl.ok_kelin||0)+"/"+(bl.t_kelin||0)+" 👰"),
-    line("🔮","Kelajagimiz - moslik",(kl.hist&&kl.hist.length?kl.hist[0].p+"%":"-")),
+    line("🔮","Kelajagimiz","💞 Mossiz"),
     line("♟️","Shaxmat","🤵 "+(c.s_kuyov||0)+" : "+(c.s_kelin||0)+" 👰"), line("❌⭕","X-O","🤵 "+(x.s_kuyov||0)+" : "+(x.s_kelin||0)+" 👰"),
-    line("🤔","Kim ko'proq? - moslik",pct(k)+(k.t?" ("+k.m+"/"+k.t+")":"")), line("⚖️","Bu yoki u? - moslik",pct(u)+(u.t?" ("+u.m+"/"+u.t+")":"")));
+    line("🤔","Kim ko'proq?",(k.t||0)+" ta savol 💞"), line("⚖️","Bu yoki u?",(u.t||0)+" ta savol 💞"));
   const mine=GAMES.filter(g=>{ const b=badge(g.id); return b&&!b[1]; }).map(g=>g.name);
   $("h-games-t").textContent=mine.length?"👉 Navbat sizda: "+mine.join(", "):"Yangi: Meni qanchalik bilasiz? va yana "+(GAMES.length-1)+" ta o'yin →";
   $("g-home").hidden=!!openGame; $("g-panel").hidden=!openGame;
@@ -1385,17 +1385,17 @@ function panelKel(){
   const mine=d["a_"+me]||[], th=d["a_"+OTHER(me)], mineDone=n>0&&mine.length===n, bothDone=mineDone&&Array.isArray(th)&&th.length===n;
   const out=[];
   if(bothDone){
-    const K=d.a_kuyov, L=d.a_kelin, same=qs.filter((q,i)=>K[i]===L[i]).length, p=Math.round(same/n*100);
-    out.push(h("div",{class:"card qcard",style:"text-align:center"},h("div",{style:"font-size:44px;font-weight:900"},p+"%"),h("b",{},"Moslik - "+same+"/"+n+" savolda bir xil"),
-      h("div",{class:"small muted"},"Farqlar - yomon emas! Ular haqida tinch gaplashib oling 💕")));
-    const diff=qs.map((q,i)=>[q,i]).filter(([q,i])=>K[i]!==L[i]), sm=qs.map((q,i)=>[q,i]).filter(([q,i])=>K[i]===L[i]);
-    if(diff.length) out.push(h("div",{class:"card",style:"display:grid;gap:10px"},h("span",{class:"small",style:"font-weight:800;color:var(--warn)"},"💬 GAPLASHIB OLING ("+diff.length+")"),
-      ...diff.map(([q,i])=>h("div",{style:"display:grid;gap:6px;border-top:1px solid var(--line);padding-top:10px"},h("b",{},q[0]),
-        h("div",{class:"ans kuyov"},h("span",{class:"who"},"🤵 "+nameOf("kuyov")),h("span",{},q[1][K[i]])),
-        h("div",{class:"ans kelin"},h("span",{class:"who"},"👰 "+nameOf("kelin")),h("span",{},q[1][L[i]]))))));
-    if(sm.length) out.push(h("div",{class:"card",style:"display:grid;gap:6px"},h("span",{class:"small",style:"font-weight:800;color:var(--ok)"},"✅ BIR XIL FIKRDASIZ ("+sm.length+")"),
-      ...sm.map(([q,i])=>h("div",{class:"small"},h("b",{},q[0]+": "),q[1][K[i]]))));
-    out.push(h("button",{class:"btn ghost block",type:"button",onclick:()=>{ kelDraft=[]; sendGame({g:"kel",action:"reset"},"Yangi raund boshlandi"); }},"🔄 Yangi raund (bir necha oydan keyin qayta solishtiring)"));
+    const K=d.a_kuyov, L=d.a_kelin;
+    out.push(h("div",{class:"card qcard",style:"text-align:center;display:grid;gap:6px"},h("div",{style:"font-size:44px"},"💞"),h("b",{style:"font-size:20px"},"Siz bir-biringizga mossiz!"),
+      h("div",{class:"small muted"},"Har bir javob - bir-biringizni yanada yaxshiroq bilish uchun yana bir qadam 💕")));
+    out.push(h("div",{class:"card",style:"display:grid;gap:10px"},h("span",{class:"small muted",style:"font-weight:800"},"💬 JAVOBLARIMIZ"),
+      ...qs.map((q,i)=>h("div",{style:"display:grid;gap:6px;border-top:1px solid var(--line);padding-top:10px"},h("b",{},q[0]),
+        K[i]===L[i]?h("div",{class:"ans kelin"},h("span",{class:"who"},"🤝 Ikkalangiz ham"),h("span",{},q[1][K[i]]))
+        :h("div",{style:"display:grid;gap:6px"},
+          h("div",{class:"ans kuyov"},h("span",{class:"who"},"🤵 "+nameOf("kuyov")),h("span",{},q[1][K[i]])),
+          h("div",{class:"ans kelin"},h("span",{class:"who"},"👰 "+nameOf("kelin")),h("span",{},q[1][L[i]])),
+          h("span",{class:"small muted"},"☕ Shu haqida choy ustida gaplashib oling - qiziq suhbat bo'ladi"))))));
+    out.push(h("button",{class:"btn ghost block",type:"button",onclick:()=>{ kelDraft=[]; sendGame({g:"kel",action:"reset"},"Yangi raund boshlandi"); }},"🔄 Yangi raund"));
   } else if(mineDone){
     out.push(h("div",{class:"turn wait"},"✅ Siz tugatdingiz! "+oName+" ham tugatgach natija ochiladi 🔮"));
   } else {
@@ -1418,7 +1418,7 @@ function panelKel(){
     }
   }
   const hist=d.hist||[];
-  if(hist.length) out.push(h("div",{class:"muted small",style:"text-align:center"},"Oldingi raundlar: "+hist.map(x=>x.r+"-raund "+x.p+"%").join(" · ")));
+  if(hist.length) out.push(h("div",{class:"muted small",style:"text-align:center"},"💞 Birga o'ynagan raundlar: "+hist.length));
   return out;
 }
 
@@ -1439,9 +1439,9 @@ function panelDuel(id){
     out.push(h("div",{class:"card",style:"display:grid;gap:8px"},h("span",{class:"small muted",style:"font-weight:800"},"OLDINGI SAVOL"),h("b",{},d.lq),
       h("div",{class:"ans kuyov"},h("span",{class:"who"},"🤵 "+nameOf("kuyov")),h("span",{},lk)),
       h("div",{class:"ans kelin"},h("span",{class:"who"},"👰 "+nameOf("kelin")),h("span",{},ll)),
-      h("b",{style:"color:"+(d.lm?"var(--ok)":"var(--warn)")},d.lm?"✅ Bir xil javob! 💕":"😄 Har xil javob!")));
+      h("b",{style:"color:var(--ok)"},d.lm?"✅ Bir xil javob! 💕":"💞 Bir-biringizni yana bir oz yaxshiroq bildingiz!")));
   }
-  out.push(h("div",{class:"muted small",style:"text-align:center"},"Moslik: "+(d.m||0)+"/"+(d.t||0)+(d.t?" ("+Math.round(d.m/d.t*100)+"%)":"")));
+  out.push(h("div",{class:"muted small",style:"text-align:center"},"💞 Birga javob bergan savollar: "+(d.t||0)));
   return out;
 }
 
