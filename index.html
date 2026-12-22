@@ -1187,7 +1187,7 @@ $("f-story").addEventListener("submit",async e=>{ e.preventDefault();
 /* ---------- games ---------- */
 const CHESS_START="rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq - 0 1";
 const GAMES=[
-  {id:"mant",ic:"🧩",name:"Mantiq",sub:"Mantiqiy savollar - birga yeching",two:true,nw:true},
+  {id:"mant",ic:"🧩",name:"Mantiq",sub:"Rasmli va mantiqiy jumboqlar - birga yeching",two:true,nw:true},
   {id:"bil",ic:"🧠",name:"Meni qanchalik bilasiz?",sub:"Biri javob beradi, biri taxmin qiladi",two:true,nw:true},
   {id:"kart",ic:"💬",name:"Savol kartalari",sub:"Yengildan chuqurga - tanishib boring",two:true,nw:true},
   {id:"kel",ic:"🔮",name:"Kelajagimiz",sub:"20 savol: kelajagimizni birga tasavvur qilamiz",two:true,nw:true},
@@ -1330,6 +1330,12 @@ function tapXo(i){
 
 
 /* 🧩 Mantiq (cooperative) */
+function mantGrid(g){
+  if(!g||!g.length) return null;
+  const rows=g.map(r=>r.split(" ")), n=Math.max(...rows.map(r=>r.length));
+  return h("div",{style:"display:grid;gap:6px;grid-template-columns:repeat("+n+",minmax(0,1fr));max-width:"+(n*72)+"px;width:100%;margin:4px auto"},
+    ...rows.flatMap(r=>r.map(c=>h("div",{style:"aspect-ratio:1;display:grid;place-items:center;border-radius:12px;font-size:"+(c.length>4?"20px":"28px")+";line-height:1;background:"+(c==="❓"?"var(--soft)":"var(--surface)")+";border:2px "+(c==="❓"?"dashed var(--accent)":"solid var(--line)")},c))));
+}
 function panelMant(){
   const d=G("mant")||{}, me=myRole(), oName=(otherP()||{}).name||"Sevgilingiz", mine=d["a_"+me], theirs=d["a_"+OTHER(me)], q=d.q||{q:"",o:[]};
   const L="ABCD";
@@ -1338,11 +1344,11 @@ function panelMant(){
     onclick:()=>{ haptic(); S.games={...S.games,mant:{...d,["a_"+me]:String(i)}}; renderGames(); sendGame({g:"mant",action:"answer",v:i},"Javob qabul qilindi ✓"); }},L[i]+") "+o)));
   const st=mine?h("div",{class:"turn wait"},"⏳ "+oName+"ni kutyapmiz… ikkalangiz javob bergach to'g'ri javob ochiladi")
     :theirs==="hidden"?h("div",{class:"turn"},"🔒 "+oName+" javob berdi - endi siz!"):h("div",{class:"turn"},"O'ylab ko'ring 🤔");
-  const out=[h("div",{class:"card qcard"},h("span",{class:"small",style:"font-weight:800"},"🧩 "+((d.i||0)+1)+"-savol"),h("div",{class:"bigq"},q.q),pick),st];
+  const out=[h("div",{class:"card qcard"},h("span",{class:"small",style:"font-weight:800"},"🧩 "+((d.i||0)+1)+"-savol"),h("div",{class:"bigq",style:"font-size:18px"},q.q),mantGrid(q.g),pick),st];
   const X=d.last;
   if(X){ const row=(r,a)=>h("div",{class:"ans "+r},h("span",{class:"who"},roleIc(r)+" "+nameOf(r)+(a===X.c?" ✅":"")),h("span",{},L[a]+") "+X.o[a]));
     const both=X.k===X.c&&X.l===X.c, none=X.k!==X.c&&X.l!==X.c;
-    out.push(h("div",{class:"card",style:"display:grid;gap:8px"},h("span",{class:"small muted",style:"font-weight:800"},"OLDINGI SAVOL"),h("b",{},X.q),
+    out.push(h("div",{class:"card",style:"display:grid;gap:8px"},h("span",{class:"small muted",style:"font-weight:800"},"OLDINGI SAVOL"),h("b",{},X.q),mantGrid(X.g),
       row("kuyov",X.k),row("kelin",X.l),
       h("div",{class:"small"},h("b",{},"To'g'ri javob: "+L[X.c]+") "+X.o[X.c])),h("div",{class:"small muted"},"💡 "+X.e),
       h("b",{style:"color:var(--ok)"},both?"🎉 Ikkalangiz ham topdingiz - zo'r jamoa!":none?"😄 Bu safar qiyin ekan - keyingisini birga yechamiz!":"💞 Biringiz topdingiz - jamoa bo'lib yutdingiz!")));
